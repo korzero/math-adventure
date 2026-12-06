@@ -22,6 +22,7 @@ export interface Settings {
   timeLimit: number // 하루 이용 시간 알림(분), 0이면 끔
   voicePraise: boolean // 녹음한 칭찬 틀기
   roundSize: number // 한 판 문제 수
+  voice: string // 읽어 주는 목소리(voiceURI). 비어 있으면 기기 설정 그대로
 }
 
 export type ShopSlot = 'buddy' | 'hat' | 'deco' | 'bg'
@@ -71,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timeLimit: 0,
   voicePraise: true,
   roundSize: 10,
+  voice: '',
 }
 
 export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress => ({
@@ -123,6 +125,7 @@ export function normalizeProgress(raw: unknown): Progress {
       numbersOnly: settings.numbersOnly === true,
       timeLimit: num(settings.timeLimit, 0),
       voicePraise: settings.voicePraise !== false,
+      voice: str(settings.voice) ? (settings.voice as string).slice(0, 300) : '',
       roundSize: ROUND_SIZES.includes(settings.roundSize as number) ? (settings.roundSize as number) : base.settings.roundSize,
     },
     shop: {

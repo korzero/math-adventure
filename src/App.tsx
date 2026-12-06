@@ -18,7 +18,7 @@ import {
   type Little,
   type Progress,
 } from './lib/storage'
-import { setSlowSpeech, stopSpeaking } from './lib/speech'
+import { setSlowSpeech, setVoicePreference, stopSpeaking } from './lib/speech'
 import { loadClips } from './lib/voice'
 import { Home, Levels, Playground, Rest, Worlds, type MiniKind } from './screens/Menus'
 import { Game } from './screens/Game'
@@ -89,6 +89,7 @@ export default function App() {
 
   useEffect(() => saveProgress(progress), [progress])
   useEffect(() => setSlowSpeech(progress.settings.slowSpeech), [progress.settings.slowSpeech])
+  useEffect(() => setVoicePreference(progress.settings.voice), [progress.settings.voice])
   useEffect(() => void loadClips(), [])
 
   // 문제를 푸는 동안, 화면이 켜져 있을 때만 이용 시간을 잽니다

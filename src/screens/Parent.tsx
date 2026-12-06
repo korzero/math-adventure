@@ -3,6 +3,7 @@ import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
 import { levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
 import { HANGUL_KINDS } from '../hangul/questions'
+import { koreanVoices, onVoicesChanged, speak, voiceQuality } from '../lib/speech'
 import {
   dateKey,
   exportBackup,
@@ -252,6 +253,8 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
           />
         </section>
 
+        <VoicePicker value={settings.voice} onChange={(voice) => onSettings({ ...settings, voice })} />
+
         <VoiceSection />
 
         <BackupSection progress={progress} onRestore={onRestore} />
@@ -317,6 +320,45 @@ function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: 
     >
       {armed ? confirm : label}
     </button>
+  )
+}
+
+const SAMPLE = '안녕! 숫자 모험을 떠나 볼까? 토끼가 당근 세 개를 가지고 있어요.'
+
+/** 읽어 주는 목소리 고르기. 기본은 기기 설정(음성 콘텐츠)에서 고른 목소리 */
+function VoicePicker({ value, onChange }: { value: string; onChange: (uri: string) => void }) {
+  const [voices, setVoices] = useState(koreanVoices)
+  useEffect(() => onVoicesChanged(() => setVoices(koreanVoices())), [])
+  const label = { premium: '프리미엄', enhanced: '고음질', '': '' }
+  // 고음질 목소리를 위로
+  const sorted = [...voices].sort((a, b) => (voiceQuality(b) ? 1 : 0) - (voiceQuality(a) ? 1 : 0))
+  const missing = value !== '' && !voices.some((v) => v.voiceURI === value)
+
+  return (
+    <section className="p-card">
+      <h3>읽어 주는 목소리</h3>
+      <p className="p-note top">
+        눌러서 들어 보고 고르세요. &lsquo;기기 설정 그대로&rsquo;는 아이패드 설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성에서 고른
+        한국어 목소리를 씁니다.
+      </p>
+      <ul className="voices">
+        <li>
+          <button className={value === '' ? 'on' : ''} onClick={() => (onChange(''), speak(SAMPLE, 0.95, null))}>
+            {value === '' ? '✅' : '⚪️'} 기기 설정 그대로 (추천)
+          </button>
+        </li>
+        {sorted.map((v) => (
+          <li key={v.voiceURI}>
+            <button className={value === v.voiceURI ? 'on' : ''} onClick={() => (onChange(v.voiceURI), speak(SAMPLE, 0.95, v))}>
+              {value === v.voiceURI ? '✅' : '⚪️'} {v.name}
+              {voiceQuality(v) && <span className="q-tag">{label[voiceQuality(v)]}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {voices.length === 0 && <p className="p-note">이 브라우저에서 한국어 목소리 목록을 읽지 못했어요. 기기 설정 목소리로 읽습니다.</p>}
+      {missing && <p className="p-note">고른 목소리를 이 기기에서 찾을 수 없어 기기 설정 목소리로 읽고 있어요.</p>}
+    </section>
   )
 }
 
