@@ -84,6 +84,18 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
           <TensBlocks n={q.b} />
         </div>
       )
+    case 'add2c':
+      return solved ? (
+        <div className="scene">
+          <RegroupBlocks a={q.a} b={q.b} />
+        </div>
+      ) : (
+        <div className="scene">
+          <TensBlocks n={q.a} />
+          <div className="scene-op">+</div>
+          <TensBlocks n={q.b} />
+        </div>
+      )
     case 'sub2':
       return (
         <div className="scene">
@@ -221,6 +233,39 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         </div>
       )
   }
+}
+
+/** 받아올림: 낱개 열 개가 막대 하나가 되어 십 묶음 쪽으로 가요 */
+function RegroupBlocks({ a, b }: { a: number; b: number }) {
+  const tens = Math.floor(a / 10) + Math.floor(b / 10)
+  const left = (a % 10) + (b % 10) - 10
+  return (
+    <div className="tens-blocks regroup" role="img" aria-label={`십 묶음 ${tens + 1}개, 낱개 ${left}개`}>
+      <div className="blocks">
+        {Array.from({ length: tens }, (_, i) => (
+          <span key={i} className="ten-bar">
+            {Array.from({ length: 10 }, (_, k) => (
+              <i key={k} />
+            ))}
+          </span>
+        ))}
+        <span className="ten-bar made">
+          {Array.from({ length: 10 }, (_, k) => (
+            <i key={k} />
+          ))}
+        </span>
+        {left > 0 && (
+          <span className="ones">
+            {Array.from({ length: left }, (_, k) => (
+              <i key={k} />
+            ))}
+          </span>
+        )}
+      </div>
+      <span className="regroup-note">낱개 10개 → 막대 1개</span>
+      <span className="tens-num">{a + b}</span>
+    </div>
+  )
 }
 
 /** 두 자리 수: 열 칸 막대(십)와 낱개. take만큼은 빠져나가요(빼기) */

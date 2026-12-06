@@ -6,7 +6,10 @@ export interface Choice {
   emoji?: string // 그림
   name: string // 틀렸을 때 읽어 줄 이름
   wide?: boolean // 그림 두 개를 나란히 보여 주는 넓은 보기
+  shape?: ShapeId // 평면 모양(네모·세모·동그라미) 그림
 }
+
+export type ShapeId = 'sq' | 'tri' | 'cir'
 
 export interface ChoiceQuestion {
   kind: string
@@ -27,6 +30,16 @@ export interface ChoiceQuestion {
     pile?: string[] // 섞여 있는 것들 (분류하기)
     tally?: { emoji: string; count: number }[] // 맞히면 보여 줄 그림그래프
     ask?: string // 세어 볼 것 (분류하기)
+    fade?: number // pile의 마지막 몇 개를 흐리게 (떠난 것, 덧셈·뺄셈 가족)
+    chart?: { from: number; rows: number; hole: number; mark?: number } // 100판 일부 (from: 첫 칸 수)
+    pairs?: { emoji: string; n: number } // 둘씩 짝짓기 (짝수·홀수)
+    shape?: ShapeId // 평면 모양 하나 (뾰족한 곳 세기)
+    shapePic?: { id: string; ask: ShapeId } // 모양으로 꾸민 그림 (ask 모양을 세어요)
+    eqs?: string[][] // 식 여러 줄 ('?'는 빈칸)
+    groups?: { emoji: string; size: number; count: number } // 묶어 세기
+    ruler?: { bars: { emoji: string; name: string; len: number }[]; unit: Unit; more?: Unit } // 길이 재기 (len: 작은 칸 수, more: 맞힌 뒤 함께 보여 줄 단위)
+    passage?: string // 들려줄 이야기
+    sentence?: { text: string; mark: string } // 문장 부호 (끝에 빈칸)
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말
@@ -34,4 +47,11 @@ export interface ChoiceQuestion {
   answer: string
   /** 맞힌 뒤 보여 줄 그림·낱말과 읽어 줄 말 */
   reveal: { emoji?: string; text?: string; say: string }
+}
+
+/** 길이 재기 단위: size는 작은 칸 몇 개 길이인지 */
+export interface Unit {
+  icon: string
+  name: string
+  size: number
 }

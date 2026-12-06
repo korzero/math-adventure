@@ -7,7 +7,7 @@ import { ParentGate } from '../components/ParentGate'
 import { bestKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
-import { THINK_KINDS, type ThinkKind } from '../think/questions'
+import { THINK_KINDS, type PlayGroup, type ThinkKind } from '../think/questions'
 
 export function Home({
   progress,
@@ -285,33 +285,49 @@ export function Deco({ world }: { world: World }) {
 
 export type MiniKind = 'balloon' | 'stones' | 'trace' | ThinkKind
 
+const PLAY_SECTIONS: { group: PlayGroup; label: string }[] = [
+  { group: 'play', label: '🎈 신나는 놀이' },
+  { group: 'number', label: '🔢 수와 계산' },
+  { group: 'shape', label: '📐 모양과 재기' },
+  { group: 'life', label: '🕰️ 생활 속 놀이' },
+]
+
 export function Playground({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (k: MiniKind) => void }) {
-  const games: { kind: MiniKind; emoji: string; name: string; desc: string; say: string }[] = [
-    { kind: 'balloon', emoji: '🎈', name: '풍선 터뜨리기', desc: '정답 풍선을 톡!', say: '풍선 터뜨리기! 정답이 적힌 풍선을 터뜨려요.' },
-    { kind: 'stones', emoji: '🦖', name: '공룡 징검다리', desc: '앞으로 뒤로 폴짝', say: '공룡 징검다리! 공룡이 몇 번 돌에 갈까요?' },
-    { kind: 'trace', emoji: '✏️', name: '숫자 쓰기', desc: '손가락으로 따라 써요', say: '숫자 쓰기! 손가락으로 숫자를 따라 써요.' },
-    ...THINK_KINDS.map((k) => ({ kind: k.kind, emoji: k.emoji, name: k.title, desc: k.desc, say: k.say })),
+  const games: { kind: MiniKind; emoji: string; name: string; desc: string; say: string; group: PlayGroup }[] = [
+    { kind: 'balloon', emoji: '🎈', name: '풍선 터뜨리기', desc: '정답 풍선을 톡!', say: '풍선 터뜨리기! 정답이 적힌 풍선을 터뜨려요.', group: 'play' },
+    { kind: 'stones', emoji: '🦖', name: '공룡 징검다리', desc: '앞으로 뒤로 폴짝', say: '공룡 징검다리! 공룡이 몇 번 돌에 갈까요?', group: 'play' },
+    { kind: 'trace', emoji: '✏️', name: '숫자 쓰기', desc: '손가락으로 따라 써요', say: '숫자 쓰기! 손가락으로 숫자를 따라 써요.', group: 'play' },
+    ...THINK_KINDS.map((k) => ({ kind: k.kind, emoji: k.emoji, name: k.title, desc: k.desc, say: k.say, group: k.group })),
   ]
   return (
     <div className="screen worlds playground">
       <TopBar onBack={onBack} stars={stars}>
         <h2 className="screen-title">🎪 놀이터</h2>
       </TopBar>
-      <div className="world-cards">
-        {games.map((g) => (
-          <button
-            key={g.kind}
-            className={`world-card play-${g.kind}`}
-            onClick={() => {
-              sfx.tap()
-              speak(g.say)
-              onPick(g.kind)
-            }}
-          >
-            <span className="world-emoji">{g.emoji}</span>
-            <span className="world-name">{g.name}</span>
-            <span className="world-desc">{g.desc}</span>
-          </button>
+      <div className="play-sections">
+        {PLAY_SECTIONS.map((sec) => (
+          <section key={sec.group}>
+            <h3 className="play-sec-title">{sec.label}</h3>
+            <div className="world-cards">
+              {games
+                .filter((g) => g.group === sec.group)
+                .map((g) => (
+                  <button
+                    key={g.kind}
+                    className={`world-card play-${g.kind}`}
+                    onClick={() => {
+                      sfx.tap()
+                      speak(g.say)
+                      onPick(g.kind)
+                    }}
+                  >
+                    <span className="world-emoji">{g.emoji}</span>
+                    <span className="world-name">{g.name}</span>
+                    <span className="world-desc">{g.desc}</span>
+                  </button>
+                ))}
+            </div>
+          </section>
         ))}
       </div>
     </div>

@@ -31,6 +31,8 @@ export const sfx = {
   pop: () => tone(520, 0, 0.1, 'sine', 0.2, 1040),
   correct: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.25, 'triangle', 0.2)),
   wrong: () => tone(330, 0, 0.35, 'sine', 0.15, 220),
+  /** 순서 기억하기의 버튼 소리 */
+  note: (freq: number) => tone(freq, 0, 0.45, 'triangle', 0.2),
   whoosh: () => tone(900, 0, 0.4, 'sawtooth', 0.04, 200),
   fanfare: () =>
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, i === 5 ? 0.6 : 0.2, 'square', 0.08)),

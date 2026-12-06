@@ -45,9 +45,14 @@ import { hangulTraceItems } from './hangul/write'
 import { WordOfDay } from './hangul/WordOfDay'
 import { Dictation } from './hangul/Dictation'
 import { StoryOrder } from './hangul/StoryOrder'
+import { SentenceBuild } from './hangul/SentenceBuild'
+import { arrangeRound } from './hangul/extra'
 import { makeDictationRound, storyRound } from './hangul/more'
 import { todayWord } from './hangul/words'
 import { THINK_KINDS, makeThinkRound } from './think/questions'
+import { Sudoku } from './think/Sudoku'
+import { Mirror } from './think/Mirror'
+import { Simon } from './think/Simon'
 
 const GOAL_BONUS = 5
 /** 이용 시간을 재고, 시간을 다 쓰면 막는 화면 */
@@ -318,6 +323,19 @@ export default function App() {
           />
         )
       const think = THINK_KINDS.find((x) => x.kind === screen.kind)!
+      const finishThink = (results: boolean[]) =>
+        finishRound({
+          world: screen.world,
+          attempts: [],
+          extraStars: results.filter(Boolean).length,
+          results,
+          patch: (p) => ({ ...p, think: addKindStat(p.think, think.kind, results) }),
+          again: { ...screen, round: Date.now() },
+          back: { name: 'playground' },
+        })
+      if (think.kind === 'sudoku') return <Sudoku key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'mirror') return <Mirror key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'simon') return <Simon key={k} {...common} onFinish={finishThink} />
       return (
         <ChoiceGame
           key={k}
@@ -326,17 +344,7 @@ export default function App() {
           icon={think.emoji}
           className="think-game"
           voicePraise={progress.settings.voicePraise}
-          onFinish={(results) =>
-            finishRound({
-              world: screen.world,
-              attempts: [],
-              extraStars: results.filter(Boolean).length,
-              results,
-              patch: (p) => ({ ...p, think: addKindStat(p.think, think.kind, results) }),
-              again: { ...screen, round: Date.now() },
-              back: { name: 'playground' },
-            })
-          }
+          onFinish={finishThink}
         />
       )
     }
@@ -427,6 +435,16 @@ export default function App() {
           <Dictation
             key={screen.round}
             make={() => makeDictationRound(progress.settings.roundSize)}
+            voicePraise={progress.settings.voicePraise}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onFinish={finishHangul}
+          />
+        )
+      if (kind === 'arrange')
+        return (
+          <SentenceBuild
+            key={screen.round}
+            make={() => arrangeRound(progress.settings.roundSize)}
             voicePraise={progress.settings.voicePraise}
             onBack={() => setScreen({ name: 'hangul' })}
             onFinish={finishHangul}

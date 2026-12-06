@@ -40,6 +40,7 @@ export function shuffle<T>(arr: T[]): T[] {
  *   part: a + ? = b (b는 10까지)
  *   borrow: a − b, a는 11~18이고 답은 10보다 작음 (13 − 5)
  *   three: a + b + c          add2, sub2: 두 자리 수 a ± b (받아올림·받아내림 없이)
+ *   add2c: 두 자리 수 a + b (낱개끼리 더하면 10이 넘어요)
  *   skip: a부터 c씩 5개, b번째가 빈칸
  */
 export function answerOf({ op, a, b, c }: Fact): number {
@@ -47,6 +48,7 @@ export function answerOf({ op, a, b, c }: Fact): number {
     case 'add':
     case 'carry':
     case 'add2':
+    case 'add2c':
       return a + b
     case 'three':
       return a + b + (c ?? 0)
@@ -96,6 +98,11 @@ function choicesFor(f: Fact, answer: number): number[] {
   if (f.op === 'three') return makeChoices(answer, 1, 20)
   // 두 자리 수: 십의 자리 하나 차이, 일의 자리 하나 차이
   if (f.op === 'add2' || f.op === 'sub2') return pickNear(answer, [answer + 10, answer - 10, answer + 1, answer - 1])
+  // 받아올림: 올린 10을 빠뜨린 것(27 + 5 → 22)이 가장 흔한 실수
+  if (f.op === 'add2c') {
+    const other = shuffle([answer + 10, answer + 1, answer - 1].filter((x) => x <= 99))[0]
+    return [answer, answer - 10, other].sort((x, y) => x - y)
+  }
   // 뛰어 세기: 하나씩 센 것, 한 칸 더·덜 뛴 것
   if (f.op === 'skip') {
     const step = f.c ?? 1
@@ -189,6 +196,21 @@ function randomFact(level: Level): Fact {
       const ob = rand(0, oa)
       return { op, a: ta * 10 + oa, b: tb * 10 + ob }
     }
+    case 'add2c': {
+      // 낱개끼리 더하면 10이 넘어요 (합은 99까지)
+      if (Math.random() < 0.5) {
+        // 27 + 5
+        const t = rand(1, 8)
+        const o = rand(2, 9)
+        return { op, a: t * 10 + o, b: rand(10 - o, 9) }
+      }
+      // 38 + 24
+      const ta = rand(1, 6)
+      const tb = rand(1, 8 - ta)
+      const oa = rand(2, 9)
+      const ob = rand(10 - oa, 9)
+      return { op, a: ta * 10 + oa, b: tb * 10 + ob }
+    }
     case 'skip': {
       const c = pick([2, 2, 5, 10])
       const a = c === 2 ? rand(1, 5) * 2 : c === 5 ? rand(1, 5) * 5 : rand(1, 5) * 10
@@ -211,7 +233,7 @@ export function fromFact(world: World, fact: Fact, prev?: Scenario): Question {
   const f = fixTen(fact)
   // 10 넘기는 더하기 이야기, 빈칸 채우기는 '몇 개 더 있어야 할까?' 이야기를 씁니다
   const storyOp: Op =
-    f.op === 'carry' || f.op === 'add2' ? 'add' : f.op === 'borrow' || f.op === 'sub2' ? 'sub' : f.op === 'part' ? 'ten' : f.op
+    f.op === 'carry' || f.op === 'add2' || f.op === 'add2c' ? 'add' : f.op === 'borrow' || f.op === 'sub2' ? 'sub' : f.op === 'part' ? 'ten' : f.op
   const candidates = world.scenarios.filter((s) => s.op === storyOp)
   const fresh = candidates.filter((s) => s !== prev)
   const scenario = pick(fresh.length ? fresh : candidates)
@@ -267,6 +289,7 @@ export function equationQuestion(f: Fact): string {
     case 'add':
     case 'carry':
     case 'add2':
+    case 'add2c':
       return `${a} 더하기 ${b}${eunNeun(b)}?`
     case 'three':
       return `${a} 더하기 ${b} 더하기 ${f.c}${eunNeun(f.c ?? 0)}?`
@@ -298,6 +321,7 @@ export function equationSpeech(q: Fact): string {
     case 'add':
     case 'carry':
     case 'add2':
+    case 'add2c':
       return `${a} 더하기 ${b}${eunNeun(b)} ${c}`
     case 'three':
       return `${a} 더하기 ${b} 더하기 ${q.c}${eunNeun(q.c ?? 0)} ${c}`
@@ -336,6 +360,7 @@ export function equationParts(f: Fact): EqPart[] | null {
     case 'add':
     case 'carry':
     case 'add2':
+    case 'add2c':
       return [f.a, '+', f.b, '=', '?']
     case 'three':
       return [f.a, '+', f.b, '+', f.c ?? 0, '=', '?']

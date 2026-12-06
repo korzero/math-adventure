@@ -20,10 +20,11 @@ import {
   type Word,
 } from './hangul'
 import { makeMoreHangulRound, type MoreHangulKind } from './more'
+import { makeExtraHangulRound, type ExtraHangulKind } from './extra'
 
 export type HangulKind =
   | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
-  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story'
+  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange'
 
 export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
@@ -46,6 +47,11 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'chain', emoji: '🚂', title: '끝말잇기', desc: '기차 → 차표', say: '끝말잇기! 끝 글자로 시작하는 낱말을 찾아요.' },
   { kind: 'diphthong', emoji: '🍎', title: '어려운 모음', desc: 'ㅘ·ㅝ·ㅢ·ㅐ', say: '어려운 모음! 사과의 과, 의자의 의를 찾아요.' },
   { kind: 'story', emoji: '🎞️', title: '이야기 순서', desc: '무엇이 먼저일까?', say: '이야기 순서! 그림을 일어난 차례대로 놓아요.' },
+  { kind: 'arrange', emoji: '🗂️', title: '문장 만들기', desc: '낱말 카드 놓기', say: '문장 만들기! 문장을 듣고 낱말 카드를 차례로 놓아요.' },
+  { kind: 'punct', emoji: '❓', title: '문장 부호', desc: '. ? ! 고르기', say: '문장 부호! 문장 끝에 마침표, 물음표, 느낌표 중 알맞은 것을 골라요.' },
+  { kind: 'liaison', emoji: '🔀', title: '소리와 글자', desc: '[으막] → 음악', say: '소리와 글자! 소리 나는 것과 쓰는 것이 다른 낱말을 바르게 골라요.' },
+  { kind: 'listenstory', emoji: '📻', title: '이야기 듣기', desc: '듣고 답해요', say: '이야기 듣기! 짧은 이야기를 잘 듣고 물음에 답해요.' },
+  { kind: 'manners', emoji: '💬', title: '고운 말', desc: '고마워·미안해', say: '고운 말! 이럴 때는 뭐라고 말하면 좋을지 골라요.' },
 ]
 
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
@@ -370,6 +376,7 @@ function makeSentence(wi: number, di: number): HQuestion {
 
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
+  if (kind === 'liaison' || kind === 'punct' || kind === 'manners' || kind === 'listenstory') return makeExtraHangulRound(kind, count)
   if (kind === 'double') {
     // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로
     const doubles = shuffle(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ'])

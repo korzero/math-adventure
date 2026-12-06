@@ -50,6 +50,23 @@ const THINGS = [
   { name: '공룡', emoji: '🦕' },
 ]
 
+/** 그림자로 보아도 모양이 뚜렷한 것들 */
+const SHADOWS = [
+  { id: 'elephant', name: '코끼리', emoji: '🐘' },
+  { id: 'giraffe', name: '기린', emoji: '🦒' },
+  { id: 'turtle', name: '거북이', emoji: '🐢' },
+  { id: 'rabbit', name: '토끼', emoji: '🐇' },
+  { id: 'butterfly', name: '나비', emoji: '🦋' },
+  { id: 'fish', name: '물고기', emoji: '🐟' },
+  { id: 'rooster', name: '닭', emoji: '🐓' },
+  { id: 'crab', name: '게', emoji: '🦀' },
+  { id: 'octopus', name: '문어', emoji: '🐙' },
+  { id: 'dino', name: '공룡', emoji: '🦕' },
+  { id: 'plane', name: '비행기', emoji: '✈️' },
+  { id: 'bike', name: '자전거', emoji: '🚲' },
+  { id: 'snail', name: '달팽이', emoji: '🐌' },
+  { id: 'tree', name: '나무', emoji: '🌲' },
+]
 
 interface Option {
   id: string
@@ -62,6 +79,7 @@ interface Round {
   options: Option[]
   prompt: string // 문제 말
   scene?: { emoji: string; n: number } // 하나 둘 셋에서 셀 그림
+  shadow?: string // 그림자 찾기에서 보여 줄 그림자
   good: string // 맞혔을 때 덧붙이는 말
   wrong: (o: Option) => string
 }
@@ -129,6 +147,18 @@ function makeRound(kind: QuizKind, prev: string | null): Round {
           const a = ANIMALS.find((x) => x.id === o.id)!
           return `이건 ${a.name}${ieyo(a.name)}. ${a.sound}! 다시 들어 봐요. ${ans.sound}! ${ans.sound}!`
         },
+      }
+    }
+    case 'shadow': {
+      const ans = fresh(SHADOWS)
+      const opts = shuffle([ans, ...shuffle(SHADOWS.filter((s) => s !== ans)).slice(0, 2)])
+      return {
+        answer: ans.id,
+        prompt: '이건 누구 그림자일까?',
+        shadow: ans.emoji,
+        good: `${ans.name}${ieyo(ans.name)}!`,
+        options: opts.map((s) => ({ id: s.id, name: s.name, view: <span className="l-emoji">{s.emoji}</span> })),
+        wrong: (o) => `이건 ${o.name}${ieyo(o.name)}. 그림자 모양을 잘 봐요.`,
       }
     }
     case 'count': {
@@ -227,6 +257,13 @@ export function Quiz({ kind, onBack, onDone }: Props) {
       <button className="l-prompt" onClick={() => speak(round.prompt)}>
         🔊 {round.prompt.replace(' 하나씩 눌러서 세어 봐요.', '')}
       </button>
+      {round.shadow && (
+        <div className="l-scene">
+          <span className={`l-shadow${picked ? ' lit' : ''}`} aria-label="그림자">
+            {round.shadow}
+          </span>
+        </div>
+      )}
       {round.scene && (
         <div className="l-scene">
           {Array.from({ length: round.scene.n }, (_, i) => {

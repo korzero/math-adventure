@@ -1,0 +1,164 @@
+// 보기 고르기 놀이의 그림들: 100판, 짝짓기, 평면 모양, 식, 묶음, 길이 재기, 이야기, 문장 부호
+import type { ChoiceQuestion, ShapeId } from '../game/choice'
+import { SHAPE_ART } from '../think/shapeArt'
+
+type Show = ChoiceQuestion['show']
+
+/** 100판의 몇 줄: 옆으로 1씩, 아래로 10씩 */
+export function HundredChart({ from, rows, hole, mark, solved }: NonNullable<Show['chart']> & { solved: boolean }) {
+  return (
+    <div className="hundred" role="img" aria-label="수 배열판">
+      {Array.from({ length: rows * 10 }, (_, i) => {
+        const n = from + i
+        if (n > 100) return <span key={i} className="hc-cell off" />
+        const isHole = n === hole
+        return (
+          <span key={i} className={`hc-cell${isHole ? (solved ? ' hole solved' : ' hole') : ''}${n === mark ? ' mark' : ''}`}>
+            {isHole && !solved ? '?' : n}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 둘씩 짝짓기: 맞히면 짝은 묶이고, 남는 하나가 빛나요 */
+export function Pairs({ emoji, n, solved }: { emoji: string; n: number; solved: boolean }) {
+  const cols = Math.ceil(n / 2)
+  return (
+    <div className="pairs" role="img" aria-label={`${n}개`}>
+      {Array.from({ length: cols }, (_, c) => {
+        const two = c * 2 + 1 < n
+        return (
+          <span key={c} className={`pair-col${solved ? (two ? ' paired' : ' alone') : ''}`}>
+            <span>{emoji}</span>
+            {two && <span>{emoji}</span>}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+const SHAPE_STROKE = { stroke: '#3b2a52', strokeWidth: 4, strokeLinejoin: 'round' as const }
+const CORNERS: Record<ShapeId, [number, number][]> = {
+  sq: [[14, 14], [86, 14], [86, 86], [14, 86]],
+  tri: [[50, 10], [92, 86], [8, 86]],
+  cir: [],
+}
+
+/** 네모·세모·동그라미 하나 (dots: 뾰족한 곳 표시) */
+export function ShapeIcon({ s, dots = false, big = false }: { s: ShapeId; dots?: boolean; big?: boolean }) {
+  const fill = s === 'sq' ? '#4d9de0' : s === 'tri' ? '#ff7a59' : '#ffd36b'
+  return (
+    <svg viewBox="0 0 100 100" className={`shape-icon${big ? ' big' : ''}`} aria-hidden>
+      {s === 'sq' && <rect x="14" y="14" width="72" height="72" fill={fill} {...SHAPE_STROKE} />}
+      {s === 'tri' && <polygon points="50,10 92,86 8,86" fill={fill} {...SHAPE_STROKE} />}
+      {s === 'cir' && <circle cx="50" cy="50" r="38" fill={fill} {...SHAPE_STROKE} />}
+      {dots && CORNERS[s].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8" className="corner-dot" style={{ animationDelay: `${i * 0.3}s` }} />)}
+    </svg>
+  )
+}
+
+/** 모양으로 꾸민 그림: 맞히면 물어본 모양만 또렷하게 */
+export function ShapePicture({ id, ask, solved }: { id: string; ask: ShapeId; solved: boolean }) {
+  const art = SHAPE_ART[id]
+  return (
+    <svg viewBox="0 0 200 170" className="shape-pic" role="img" aria-label={`${art.name} 그림`}>
+      {art.parts.map((p, i) => {
+        const cls = solved ? (p.t === ask ? 'sp-on' : 'sp-off') : ''
+        const common = { className: cls, fill: p.fill, stroke: '#3b2a52', strokeWidth: 3, strokeLinejoin: 'round' as const }
+        if (p.t === 'sq') return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} {...common} />
+        if (p.t === 'tri') return <polygon key={i} points={p.pts} {...common} />
+        return <circle key={i} cx={p.cx} cy={p.cy} r={p.r} {...common} />
+      })}
+    </svg>
+  )
+}
+
+/** 식 여러 줄 */
+export function Equations({ rows, answer, solved }: { rows: string[][]; answer: string; solved: boolean }) {
+  return (
+    <div className="eqs">
+      {rows.map((r, i) => (
+        <div key={i} className="eq-row">
+          {r.map((p, k) =>
+            p === '?' ? (
+              <span key={k} className={`h-box eq-num${solved ? ' solved' : ''}`}>
+                {solved ? answer : '?'}
+              </span>
+            ) : (
+              <span key={k} className={['+', '−', '='].includes(p) ? 'eq-op' : 'eq-num'}>
+                {p}
+              </span>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** 몇 개씩 몇 묶음: 맞히면 묶음마다 뛰어 센 수가 붙어요 */
+export function Groups({ emoji, size, count, solved }: { emoji: string; size: number; count: number; solved: boolean }) {
+  return (
+    <div className="groups-row">
+      {Array.from({ length: count }, (_, g) => (
+        <div key={g} className="group-box">
+          <span className="group-items" style={{ gridTemplateColumns: `repeat(${size > 3 ? Math.ceil(size / 2) : size}, auto)` }}>
+            {Array.from({ length: size }, (_, k) => (
+              <span key={k}>{emoji}</span>
+            ))}
+          </span>
+          <b className={solved ? 'on' : ''}>{solved ? size * (g + 1) : ''}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** 길이 재기: 물건 막대 아래에 단위를 이어 놓아요 */
+export function Ruler({ bars, unit, more, solved }: NonNullable<Show['ruler']> & { solved: boolean }) {
+  const row = (len: number, u: typeof unit, extra = '') => (
+    <span className={`ruler-units${extra}`}>
+      {Array.from({ length: Math.ceil(len / u.size) }, (_, i) => (
+        <span key={i} className="ruler-unit" style={{ width: `calc(var(--u) * ${u.size})` }}>
+          {u.icon}
+        </span>
+      ))}
+    </span>
+  )
+  return (
+    <div className="ruler">
+      {bars.map((b) => (
+        <div key={b.name} className="ruler-row">
+          <span className="ruler-emoji" aria-label={b.name}>
+            {b.emoji}
+          </span>
+          <span className="ruler-track">
+            <span className="ruler-bar" style={{ width: `calc(var(--u) * ${b.len})` }}>
+              {b.name}
+            </span>
+            {row(b.len, unit)}
+            {more && solved && row(b.len, more, ' more')}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** 들려줄 이야기 */
+export function Passage({ text }: { text: string }) {
+  return <p className="passage">{text}</p>
+}
+
+/** 문장 끝의 빈칸 (문장 부호) */
+export function SentenceMark({ text, mark, solved }: { text: string; mark: string; solved: boolean }) {
+  return (
+    <div className="sent-mark">
+      <span>{text}</span>
+      <span className={`h-box sm-box${solved ? ' solved' : ''}`}>{solved ? mark : '?'}</span>
+    </div>
+  )
+}

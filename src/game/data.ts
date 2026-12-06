@@ -10,6 +10,7 @@ export type Op =
   | 'three' // 세 수 더하기: 2 + 3 + 4
   | 'add2' // 두 자리 수 더하기 (받아올림 없이): 23 + 4, 30 + 20
   | 'sub2' // 두 자리 수 빼기 (받아내림 없이): 28 − 5, 47 − 23
+  | 'add2c' // 받아올림 있는 두 자리 덧셈: 27 + 5, 38 + 24
   | 'skip' // 뛰어 세기: 2씩, 5씩, 10씩
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
@@ -82,6 +83,7 @@ export const LEVELS: Level[] = [
   { id: 15, icon: '🦘', label: '뛰어 세기', sub: '2씩·5씩·10씩', ops: ['skip'], min: 2, max: 50, numbersOk: false },
   { id: 16, icon: '🧱', label: '두 자리 더하기', sub: '23 + 4', ops: ['add2'], min: 11, max: 99, numbersOk: true },
   { id: 17, icon: '🪜', label: '두 자리 빼기', sub: '28 − 5', ops: ['sub2'], min: 11, max: 99, numbersOk: true },
+  { id: 18, icon: '🎒', label: '받아올림 더하기', sub: '27 + 5', ops: ['add2c'], min: 11, max: 99, numbersOk: true },
 ]
 
 export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
@@ -91,11 +93,11 @@ export const SECTIONS: { title: string; levels: number[] }[] = [
   { title: '수 감각', levels: [10, 8, 9] },
   { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 12, 5] },
   { title: '10 친구', levels: [6, 7, 14, 11, 13] },
-  { title: '더 큰 수', levels: [15, 16, 17] },
+  { title: '더 큰 수', levels: [15, 16, 17, 18] },
 ]
 
 /** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
-export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 14, 11, 13, 15, 16, 17]
+export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 14, 11, 13, 15, 16, 17, 18]
 
 /** 틀린 문제 다시 하기: 여러 단계의 문제를 섞어 내므로 단계 하나에 매이지 않아요 */
 export const REVIEW_LEVEL: Level = {

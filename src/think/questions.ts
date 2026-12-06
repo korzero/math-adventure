@@ -3,22 +3,40 @@ import type { Choice, ChoiceQuestion } from '../game/choice'
 import { eulReul, ieyo, iGa, waGwaW } from '../game/korean'
 import { nativeNum, pick, rand, shuffle } from '../game/questions'
 import { makeMoreRound, MORE_MAKERS, type MoreKind } from './more'
+import { EXTRA_MAKERS, makeExtraRound, type ExtraKind } from './extra'
 
-export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind
+export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | CustomThink
+/** 보기 고르기가 아니라 따로 만든 화면으로 하는 생각 놀이 */
+export type CustomThink = 'sudoku' | 'mirror' | 'simon'
+export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon']
 
-export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc: string; say: string }[] = [
-  { kind: 'clock', emoji: '⏰', title: '시계 보기', desc: '몇 시일까?', say: '시계 보기! 시계가 몇 시를 가리키는지 맞혀요.' },
-  { kind: 'money', emoji: '🪙', title: '돈 세기', desc: '동전으로 사요', say: '돈 세기! 동전을 세어서 얼마인지 맞혀요.' },
-  { kind: 'pattern', emoji: '🧩', title: '규칙 찾기', desc: '다음에 올 것은?', say: '규칙 찾기! 다음에 무엇이 올지 찾아요.' },
-  { kind: 'tens', emoji: '🧮', title: '십 묶음 세기', desc: '열 개씩 묶어 세요', say: '십 묶음 세기! 열 개 묶음과 낱개를 세어 모두 몇인지 맞혀요.' },
-  { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.' },
-  { kind: 'share', emoji: '🍬', title: '똑같이 나누기', desc: '사이좋게 나눠요', say: '똑같이 나누기! 친구들과 똑같이 나누면 한 명이 몇 개씩 가질까?' },
-  { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.' },
-  { kind: 'ordinal', emoji: '🥇', title: '몇째일까?', desc: '첫째·둘째·셋째', say: '몇째일까? 줄 선 친구들을 차례로 세어 봐요.' },
-  { kind: 'position', emoji: '🧭', title: '어디에 있을까?', desc: '위·아래·왼쪽·오른쪽', say: '어디에 있을까? 위, 아래, 왼쪽, 오른쪽을 알아봐요.' },
-  { kind: 'numread', emoji: '🗣️', title: '수 읽기', desc: '세 개? 삼 층?', say: '수 읽기! 하나 둘로 읽을까, 일 이로 읽을까?' },
-  { kind: 'sort', emoji: '🧺', title: '분류하기', desc: '나누고 세어요', say: '분류하기! 같은 것끼리 모으고 세어 봐요.' },
-  { kind: 'solid', emoji: '📦', title: '입체 모양', desc: '상자·둥근기둥·공', say: '입체 모양! 상자 모양, 둥근기둥 모양, 공 모양을 찾아요.' },
+/** 놀이터 묶음 */
+export type PlayGroup = 'play' | 'number' | 'shape' | 'life'
+
+export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc: string; say: string; group: PlayGroup }[] = [
+  { kind: 'tens', emoji: '🧮', title: '십 묶음 세기', desc: '열 개씩 묶어 세요', say: '십 묶음 세기! 열 개 묶음과 낱개를 세어 모두 몇인지 맞혀요.', group: 'number' },
+  { kind: 'hundred', emoji: '💯', title: '100판', desc: '1 큰 수·10 큰 수', say: '백판! 수 배열판에서 빈칸에 들어갈 수를 찾아요.', group: 'number' },
+  { kind: 'evenodd', emoji: '👫', title: '짝수·홀수', desc: '둘씩 짝지어요', say: '짝수 홀수! 둘씩 짝지어서 남는 것이 있는지 알아봐요.', group: 'number' },
+  { kind: 'numread', emoji: '🗣️', title: '수 읽기', desc: '세 개? 삼 층?', say: '수 읽기! 하나 둘로 읽을까, 일 이로 읽을까?', group: 'number' },
+  { kind: 'ordinal', emoji: '🥇', title: '몇째일까?', desc: '첫째·둘째·셋째', say: '몇째일까? 줄 선 친구들을 차례로 세어 봐요.', group: 'number' },
+  { kind: 'family', emoji: '👨‍👩‍👧', title: '덧셈·뺄셈 가족', desc: '3 + 4 = 7 → 7 − 4', say: '덧셈 뺄셈 가족! 덧셈식을 보고 뺄셈식을 만들어요.', group: 'number' },
+  { kind: 'groups', emoji: '🍱', title: '묶어 세기', desc: '2씩 3묶음', say: '묶어 세기! 몇 개씩 몇 묶음인지 세어 봐요.', group: 'number' },
+  { kind: 'share', emoji: '🍬', title: '똑같이 나누기', desc: '사이좋게 나눠요', say: '똑같이 나누기! 친구들과 똑같이 나누면 한 명이 몇 개씩 가질까?', group: 'number' },
+  { kind: 'pattern', emoji: '🧩', title: '규칙 찾기', desc: '다음에 올 것은?', say: '규칙 찾기! 다음에 무엇이 올지 찾아요.', group: 'number' },
+  { kind: 'plane', emoji: '🔷', title: '평면 모양', desc: '네모·세모·동그라미', say: '평면 모양! 네모, 세모, 동그라미 모양을 찾아요.', group: 'shape' },
+  { kind: 'solid', emoji: '📦', title: '입체 모양', desc: '상자·둥근기둥·공', say: '입체 모양! 상자 모양, 둥근기둥 모양, 공 모양을 찾아요.', group: 'shape' },
+  { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.', group: 'shape' },
+  { kind: 'ruler', emoji: '📎', title: '길이 재기', desc: '클립 몇 개?', say: '길이 재기! 클립으로 길이를 재어 봐요.', group: 'shape' },
+  { kind: 'position', emoji: '🧭', title: '어디에 있을까?', desc: '위·아래·왼쪽·오른쪽', say: '어디에 있을까? 위, 아래, 왼쪽, 오른쪽을 알아봐요.', group: 'shape' },
+  { kind: 'sort', emoji: '🧺', title: '분류하기', desc: '나누고 세어요', say: '분류하기! 같은 것끼리 모으고 세어 봐요.', group: 'shape' },
+  { kind: 'clock', emoji: '⏰', title: '시계 보기', desc: '몇 시일까?', say: '시계 보기! 시계가 몇 시를 가리키는지 맞혀요.', group: 'life' },
+  { kind: 'money', emoji: '🪙', title: '돈 세기', desc: '동전으로 사요', say: '돈 세기! 동전을 세어서 얼마인지 맞혀요.', group: 'life' },
+  { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.', group: 'life' },
+  { kind: 'season', emoji: '🍁', title: '계절과 달', desc: '봄·여름·가을·겨울', say: '계절과 달! 계절 순서와 달 순서를 알아봐요.', group: 'life' },
+  { kind: 'feel', emoji: '😊', title: '마음 알기', desc: '기뻐요·슬퍼요', say: '마음 알기! 얼굴과 일을 보고 어떤 마음인지 알아봐요.', group: 'life' },
+  { kind: 'sudoku', emoji: '🐾', title: '그림 스도쿠', desc: '줄마다 하나씩', say: '그림 스도쿠! 가로줄, 세로줄, 네모 칸에 동물이 하나씩만 들어가요.', group: 'play' },
+  { kind: 'mirror', emoji: '🦋', title: '거울 그림', desc: '반쪽을 똑같이', say: '거울 그림! 반쪽 그림을 보고 나머지 반쪽을 똑같이 칠해요.', group: 'play' },
+  { kind: 'simon', emoji: '💡', title: '순서 기억하기', desc: '반짝반짝 따라 해요', say: '순서 기억하기! 불이 켜지는 순서를 잘 보고 똑같이 눌러요.', group: 'play' },
 ]
 
 const opt = (id: string, name: string, text = id): Choice => ({ id, text, name })
@@ -343,6 +361,7 @@ function measureRound(count: number): ChoiceQuestion[] {
 
 export function makeThinkRound(kind: ThinkKind, count: number): ChoiceQuestion[] {
   if (kind in MORE_MAKERS) return makeMoreRound(kind as MoreKind, count)
+  if (kind in EXTRA_MAKERS) return makeExtraRound(kind as ExtraKind, count)
   if (kind === 'share') return shareRound(count)
   if (kind === 'measure') return measureRound(count)
   if (kind === 'tens') return tensRound(count)

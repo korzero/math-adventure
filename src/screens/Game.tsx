@@ -194,6 +194,10 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
       if (q.a + c === 10) return `${q.a}${waGwa(q.a)} ${c}${iGa(c)} 만나면 10! 10 더하기 ${q.b}${eunNeun(q.b)}?`
       return `앞의 두 수를 먼저 더해 봐! ${q.a} 더하기 ${q.b}${eunNeun(q.b)} ${q.a + q.b}, 그다음 ${c}${eulReulN(c)} 더하면?`
     }
+    if (q.op === 'add2c') {
+      const ones = (q.a % 10) + (q.b % 10)
+      return `낱개끼리 더하면 ${ones}! 낱개 열 개는 막대 하나로 바꿔요. 막대가 하나 늘어나요.`
+    }
     if (q.op === 'add2' || q.op === 'sub2') return '긴 막대는 십, 작은 네모는 하나예요. 막대끼리, 네모끼리 세어 볼까?'
     if (q.op === 'skip') return `${q.c}씩 커져요. 앞의 수에 ${q.c}${eulReulN(q.c ?? 0)} 더해 볼까?`
     if (q.op === 'compare' || q.op === 'fewer') return '하나씩 세어서 비교해 볼까?'
