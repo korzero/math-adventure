@@ -14,12 +14,14 @@ export function Home({
   onStickers,
   onShop,
   onParent,
+  onLittle,
 }: {
   progress: Progress
   onStart: () => void
   onStickers: () => void
   onShop: () => void
   onParent: () => void
+  onLittle: () => void
 }) {
   const [gate, setGate] = useState(false)
   const goal = progress.settings.dailyGoal
@@ -65,6 +67,17 @@ export function Home({
           }}
         >
           🛍️ 꾸미기
+        </button>
+        <button
+          className="big-btn secondary half little-btn"
+          onClick={() => {
+            unlockAudio()
+            sfx.tap()
+            speak('꼬마 놀이방')
+            onLittle()
+          }}
+        >
+          🧸 꼬마 놀이방
         </button>
       </div>
       <button className="parent-link" onClick={() => setGate(true)}>

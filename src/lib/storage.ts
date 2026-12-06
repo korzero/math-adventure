@@ -25,6 +25,22 @@ export interface Settings {
 
 export type ShopSlot = 'buddy' | 'hat' | 'deco' | 'bg'
 
+/** 꼬마 놀이방(동생용)에서 그린 그림 */
+export type Artwork =
+  | { id: string; t: number; kind: 'color'; pic: string; fills: Record<string, string> }
+  | { id: string; t: number; kind: 'draw'; img: string }
+
+/** 꼬마 놀이방 기록. 형·언니의 별, 스티커, 학습 기록과는 따로 둡니다. */
+export interface Little {
+  stamps: number // 지금 도장판에 찍힌 도장(0~9)
+  trophies: number // 도장판을 다 채운 횟수
+  plays: number // 끝낸 놀이 수
+  gallery: Artwork[]
+}
+
+export const MAX_COLORINGS = 24
+export const MAX_DRAWINGS = 8
+
 export interface Progress {
   stars: number // 쓸 수 있는 별
   stickers: string[]
@@ -36,6 +52,7 @@ export interface Progress {
   settings: Settings
   shop: { owned: string[]; equip: Partial<Record<ShopSlot, string>> }
   traced: Record<string, number> // 숫자 따라 쓰기 성공 횟수
+  little: Little
 }
 
 const KEY = 'math-adventure-v1'
@@ -60,6 +77,7 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   settings,
   shop: { owned: ['b-dog', 'bg-basic'], equip: { buddy: 'b-dog', bg: 'bg-basic' } },
   traced: {},
+  little: { stamps: 0, trophies: 0, plays: 0, gallery: [] },
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -109,6 +127,33 @@ export function normalizeProgress(raw: unknown): Progress {
       },
     },
     traced: numRecord(raw.traced),
+    little: normalizeLittle(raw.little),
+  }
+}
+
+const COLOR_RE = /^#[0-9a-f]{6}$/i
+const IMG_RE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/
+
+function normalizeLittle(raw: unknown): Little {
+  if (!isObj(raw)) return emptyProgress().little
+  const gallery: Artwork[] = []
+  for (const a of Array.isArray(raw.gallery) ? raw.gallery : []) {
+    if (!isObj(a) || !str(a.id)) continue
+    const t = num(a.t, 0)
+    if (a.kind === 'color' && str(a.pic) && isObj(a.fills)) {
+      const fills = Object.fromEntries(
+        Object.entries(a.fills).filter(([, v]) => typeof v === 'string' && COLOR_RE.test(v)),
+      ) as Record<string, string>
+      gallery.push({ id: a.id as string, t, kind: 'color', pic: a.pic as string, fills })
+    } else if (a.kind === 'draw' && str(a.img) && IMG_RE.test(a.img as string)) {
+      gallery.push({ id: a.id as string, t, kind: 'draw', img: a.img as string })
+    }
+  }
+  return {
+    stamps: Math.min(9, Math.max(0, num(raw.stamps, 0))),
+    trophies: Math.max(0, num(raw.trophies, 0)),
+    plays: Math.max(0, num(raw.plays, 0)),
+    gallery,
   }
 }
 
@@ -124,9 +169,17 @@ export function loadProgress(): Progress {
 export function saveProgress(p: Progress) {
   try {
     const trimmed: Progress = { ...p, log: p.log.slice(-MAX_LOG), goalDays: p.goalDays.slice(-MAX_GOAL_DAYS) }
-    localStorage.setItem(KEY, JSON.stringify(trimmed))
+    try {
+      localStorage.setItem(KEY, JSON.stringify(trimmed))
+    } catch {
+      // 저장 공간이 꽉 차면 손그림(가장 큰 데이터)을 줄여서라도 학습 기록은 지킵니다
+      const drawings = trimmed.little.gallery.filter((a) => a.kind === 'draw')
+      const keep = new Set(drawings.slice(-2))
+      const gallery = trimmed.little.gallery.filter((a) => a.kind !== 'draw' || keep.has(a))
+      localStorage.setItem(KEY, JSON.stringify({ ...trimmed, little: { ...trimmed.little, gallery } }))
+    }
   } catch {
-    /* 저장 공간이 막혀 있어도 게임은 계속 */
+    /* 그래도 막혀 있으면 게임은 계속 */
   }
 }
 

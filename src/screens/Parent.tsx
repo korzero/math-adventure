@@ -170,6 +170,28 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
         </section>
 
         <section className="p-card">
+          <h3>🧸 꼬마 놀이방</h3>
+          <div className="little-stats">
+            <span>
+              <b>{progress.little.plays}</b>번 놀았어요
+            </span>
+            <span>
+              도장 <b>{progress.little.stamps}</b>/10
+            </span>
+            <span>
+              🏆 <b>{progress.little.trophies}</b>
+            </span>
+            <span>
+              🖼️ 그림 <b>{progress.little.gallery.length}</b>장
+            </span>
+          </div>
+          <p className="p-note">
+            동생용 놀이방 기록은 별·스티커·학습 기록과 따로 모아요. 이용 시간 알림에도 넣지 않아요. 그림은 이 기기에만
+            저장되고 오래된 것부터 지워져요 (색칠 24장, 그리기 8장).
+          </p>
+        </section>
+
+        <section className="p-card">
           <h3>설정</h3>
           <Seg
             label="하루 목표"

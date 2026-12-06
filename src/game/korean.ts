@@ -30,3 +30,6 @@ const numVowelEnd = (n: number) => [2, 4, 5, 9].includes(n % 10)
 export const iGa = (w: string | number) => (typeof w === 'number' ? (numVowelEnd(w) ? '가' : '이') : hasBatchim(w) ? '이' : '가')
 export const eunNeun = (n: number) => (numVowelEnd(n) ? '는' : '은')
 export const waGwa = (n: number) => (numVowelEnd(n) ? '와' : '과')
+export const eulReul = (w: string) => (hasBatchim(w) ? '을' : '를')
+/** 받침이 있으면 '이에요'(별이에요), 없으면 '예요'(강아지예요) */
+export const ieyo = (w: string) => (hasBatchim(w) ? '이에요' : '예요')

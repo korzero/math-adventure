@@ -11,7 +11,11 @@ import {
   overTimeLimit,
   saveProgress,
   todayDaily,
+  MAX_COLORINGS,
+  MAX_DRAWINGS,
+  type Artwork,
   type Attempt,
+  type Little,
   type Progress,
 } from './lib/storage'
 import { setSlowSpeech, stopSpeaking } from './lib/speech'
@@ -25,6 +29,10 @@ import { Shop } from './screens/Shop'
 import { Balloon } from './screens/Balloon'
 import { Stones } from './screens/Stones'
 import { Trace } from './screens/Trace'
+import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './little/LittleRoom'
+import { Coloring } from './little/Coloring'
+import { Memory } from './little/Memory'
+import { Quiz } from './little/Quiz'
 
 const GOAL_BONUS = 5
 const TICK = 5 // 이용 시간을 재는 간격(초)
@@ -52,6 +60,9 @@ type Screen =
   | { name: 'parent' }
   | { name: 'shop' }
   | { name: 'rest' }
+  | { name: 'little' }
+  | { name: 'little-play'; kind: LittleKind; round: number }
+  | { name: 'little-done'; kind: LittleKind; trophy: boolean }
 
 interface Finish {
   world: World
@@ -146,6 +157,27 @@ export default function App() {
     })
   }
 
+  // 꼬마 놀이방: 이용 시간에 세지 않고, 형·언니 기록과 따로 둡니다
+  const finishLittle = (kind: LittleKind, change: (l: Little) => Little = (l) => l) => {
+    const l = change(progress.little)
+    const stamps = l.stamps + 1
+    const trophy = stamps >= STAMPS_PER_BOARD
+    setProgress({
+      ...progress,
+      little: { ...l, plays: l.plays + 1, stamps: trophy ? 0 : stamps, trophies: l.trophies + (trophy ? 1 : 0) },
+    })
+    setScreen({ name: 'little-done', kind, trophy })
+  }
+
+  const saveArt = (art: Artwork) =>
+    finishLittle('coloring', (l) => {
+      // 오래된 것부터 지워 저장 공간을 지킵니다
+      const all = [...l.gallery, art]
+      const keep = (kind: Artwork['kind'], max: number) => all.filter((a) => a.kind === kind).slice(-max)
+      const kept = new Set([...keep('color', MAX_COLORINGS), ...keep('draw', MAX_DRAWINGS)])
+      return { ...l, gallery: all.filter((a) => kept.has(a)) }
+    })
+
   const startGame = (world: World, level: Level) => go({ name: 'game', world, level, round: Date.now() })
   const startMini = (kind: MiniKind) => go({ name: 'mini', kind, world: pick(WORLDS), round: Date.now() })
 
@@ -158,6 +190,7 @@ export default function App() {
           onStickers={() => setScreen({ name: 'stickers', back: screen })}
           onShop={() => setScreen({ name: 'shop' })}
           onParent={() => setScreen({ name: 'parent' })}
+          onLittle={() => setScreen({ name: 'little' })}
         />
       )
     case 'worlds':
@@ -263,6 +296,40 @@ export default function App() {
             setProgress({ ...progress, daily: { ...todayDaily(progress), extended: true } })
             setScreen({ name: 'home' })
           }}
+        />
+      )
+    case 'little':
+      return (
+        <LittleRoom
+          little={progress.little}
+          onBack={() => setScreen({ name: 'home' })}
+          onPick={(kind) => setScreen({ name: 'little-play', kind, round: Date.now() })}
+        />
+      )
+    case 'little-play': {
+      const toRoom = () => setScreen({ name: 'little' })
+      const done = () => finishLittle(screen.kind)
+      if (screen.kind === 'coloring')
+        return (
+          <Coloring
+            gallery={progress.little.gallery}
+            onBack={toRoom}
+            onSave={saveArt}
+            onDelete={(id) =>
+              setProgress((p) => ({ ...p, little: { ...p.little, gallery: p.little.gallery.filter((a) => a.id !== id) } }))
+            }
+          />
+        )
+      if (screen.kind === 'memory') return <Memory key={screen.round} onBack={toRoom} onDone={done} />
+      return <Quiz key={screen.round} kind={screen.kind} onBack={toRoom} onDone={done} />
+    }
+    case 'little-done':
+      return (
+        <LittleDone
+          little={progress.little}
+          trophy={screen.trophy}
+          onAgain={() => setScreen({ name: 'little-play', kind: screen.kind, round: Date.now() })}
+          onRoom={() => setScreen({ name: 'little' })}
         />
       )
     case 'parent':
