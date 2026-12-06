@@ -1,7 +1,11 @@
 import { iGa } from './korean'
 
 export type WorldId = 'animal' | 'dino' | 'car'
-export type Op = 'add' | 'sub' | 'ten' | 'split' | 'compare' | 'sequence' | 'match' | 'carry'
+export type Op =
+  | 'add' | 'sub' | 'ten' | 'split' | 'compare' | 'sequence' | 'match' | 'carry'
+  | 'fewer' // 더 적은 쪽 고르기
+  | 'countdown' // 거꾸로 세는 징검다리
+  | 'part' // 빈칸 채우기: a + ? = b
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
 /** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?
@@ -60,13 +64,14 @@ export const LEVELS: Level[] = [
   { id: 2, icon: '➕', label: '더하기', sub: '10까지', ops: ['add'], min: 6, max: 10, numbersOk: true },
   { id: 3, icon: '➖', label: '빼기', sub: '5까지', ops: ['sub'], min: 2, max: 5, numbersOk: true },
   { id: 4, icon: '➖', label: '빼기', sub: '10까지', ops: ['sub'], min: 6, max: 10, numbersOk: true },
-  { id: 5, icon: '🔀', label: '섞어서', sub: '10까지', ops: ['add', 'sub'], min: 2, max: 10, numbersOk: true },
+  { id: 5, icon: '🔀', label: '섞어서', sub: '10까지', ops: ['add', 'sub', 'part'], min: 2, max: 10, numbersOk: true },
   { id: 6, icon: '🔟', label: '10 만들기', sub: '모으기', ops: ['ten'], min: 10, max: 10, numbersOk: true },
   { id: 7, icon: '✂️', label: '가르기', sub: '10까지', ops: ['split'], min: 3, max: 10, numbersOk: true },
-  { id: 8, icon: '⚖️', label: '더 많은 쪽', sub: '크기 비교', ops: ['compare'], min: 1, max: 10, numbersOk: false },
-  { id: 9, icon: '🪨', label: '수 순서', sub: '1~10', ops: ['sequence'], min: 1, max: 6, numbersOk: false },
+  { id: 8, icon: '⚖️', label: '많고 적고', sub: '크기 비교', ops: ['compare', 'fewer'], min: 1, max: 10, numbersOk: false },
+  { id: 9, icon: '🪨', label: '수 순서', sub: '앞으로·거꾸로', ops: ['sequence', 'countdown'], min: 1, max: 6, numbersOk: false },
   { id: 10, icon: '🔢', label: '같은 수', sub: '그림 고르기', ops: ['match'], min: 1, max: 10, numbersOk: false },
   { id: 11, icon: '🚀', label: '10 넘기', sub: '20까지', ops: ['carry'], min: 11, max: 18, numbersOk: true },
+  { id: 12, icon: '🔲', label: '빈칸 채우기', sub: '3 + □ = 7', ops: ['part'], min: 3, max: 10, numbersOk: true },
 ]
 
 export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
@@ -74,12 +79,12 @@ export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
 /** 단계 화면의 묶음(보여 주는 순서) */
 export const SECTIONS: { title: string; levels: number[] }[] = [
   { title: '수 감각', levels: [10, 8, 9] },
-  { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 5] },
+  { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 12, 5] },
   { title: '10 친구', levels: [6, 7, 11] },
 ]
 
 /** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
-export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 5, 6, 7, 11]
+export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 11]
 
 /** 놀이터 미니게임 기록용 단계 번호 */
 export const MINI_LEVELS = { balloon: 20, stones: 21 } as const
@@ -93,6 +98,14 @@ function basicScenarios(list: Basic[]): Scenario[] {
     {
       op: 'sequence' as const, hero: b.hero, item: b.item, unit: b.unit,
       text: () => '숫자 징검다리예요. 빈 돌에 들어갈 숫자는 무엇일까요?',
+    },
+    {
+      op: 'fewer' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: () => `어느 쪽에 ${b.name}${iGa(b.name)} 더 적을까요? 더 적은 쪽의 숫자를 눌러요.`,
+    },
+    {
+      op: 'countdown' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: () => '거꾸로 세는 징검다리예요. 큰 수부터 하나씩 작아져요. 빈 돌에 들어갈 숫자는 무엇일까요?',
     },
     {
       op: 'match' as const, hero: b.hero, item: b.item, unit: b.unit,
@@ -114,6 +127,8 @@ export const WORLDS: World[] = [
       { hero: '🐰', item: '🥕', name: '당근', unit: '개' },
       { hero: '🐧', item: '🐟', name: '물고기', unit: '마리' },
       { hero: '🐵', item: '🍌', name: '바나나', unit: '개' },
+      { hero: '🐿️', item: '🌰', name: '도토리', unit: '개' },
+      { hero: '🐔', item: '🥚', name: '달걀', unit: '개' },
     ],
     scenarios: [
       {
@@ -156,6 +171,30 @@ export const WORLDS: World[] = [
         op: 'split', hero: '🐧', item: '🐟', unit: '마리',
         text: (a, b, n) => `펭귄이 물고기 ${n(a)}를 잡아서 둘로 나눴어요. 이쪽에 ${n(b)}가 있어요. 상자 속에는 몇 마리 있을까요?`,
       },
+      {
+        op: 'add', hero: '🐻', item: '🍯', unit: '개',
+        text: (a, b, n) => `곰이 꿀단지 ${n(a)}를 찾았어요. 나무 위에서 ${n(b)}를 더 찾았어요. 꿀단지는 모두 몇 개일까요?`,
+      },
+      {
+        op: 'add', hero: '🐔', item: '🥚', unit: '개',
+        text: (a, b, n) => `암탉이 달걀 ${n(a)}를 낳았어요. 다음 날 ${n(b)}를 더 낳았어요. 달걀은 모두 몇 개일까요?`,
+      },
+      {
+        op: 'sub', hero: '🌸', item: '🦋', unit: '마리', leaveStyle: 'drive',
+        text: (a, b, n) => `꽃밭에 나비가 ${n(a)} 있어요. ${n(b)}가 훨훨 날아갔어요. 남은 나비는 몇 마리일까요?`,
+      },
+      {
+        op: 'sub', hero: '🐻', item: '🍯', unit: '개', leaveStyle: 'eat',
+        text: (a, b, n) => `곰에게 꿀단지가 ${n(a)} 있어요. ${n(b)}를 싹싹 먹었어요. 꿀단지는 몇 개 남았을까요?`,
+      },
+      {
+        op: 'ten', hero: '🐔', item: '🥚', unit: '개',
+        text: (a, b, n) => `달걀판에는 달걀 ${n(b)}가 들어가요. 지금 ${n(a)}가 있어요. 몇 개가 더 있어야 꽉 찰까요?`,
+      },
+      {
+        op: 'split', hero: '🐻', item: '🍯', unit: '개',
+        text: (a, b, n) => `곰이 꿀단지 ${n(a)}를 두 동굴에 숨겼어요. 이쪽 동굴에 ${n(b)}가 있어요. 상자 속 동굴에는 몇 개 있을까요?`,
+      },
     ],
     stickers: [
       st('a-dog', '🐶', '강아지'), st('a-cat', '🐱', '고양이'), st('a-rabbit', '🐰', '토끼'),
@@ -174,6 +213,8 @@ export const WORLDS: World[] = [
       { hero: '🦕', item: '🥚', name: '공룡 알', unit: '개' },
       { hero: '🦖', item: '🦴', name: '뼈다귀', unit: '개' },
       { hero: '🦕', item: '🍃', name: '나뭇잎', unit: '장' },
+      { hero: '🦖', item: '👣', name: '발자국', unit: '개' },
+      { hero: '🌋', item: '🪨', name: '돌멩이', unit: '개' },
     ],
     scenarios: [
       {
@@ -216,6 +257,30 @@ export const WORLDS: World[] = [
         op: 'split', hero: '🌋', item: '🦖', unit: '마리',
         text: (a, b, n) => `공룡 ${n(a)}가 두 편으로 나눠서 놀아요. 이쪽 편에 ${n(b)}가 있어요. 상자 뒤에는 몇 마리가 숨어 있을까요?`,
       },
+      {
+        op: 'add', hero: '🌳', item: '🍃', unit: '장',
+        text: (a, b, n) => `나무에 나뭇잎이 ${n(a)} 있어요. 새 잎이 ${n(b)} 더 났어요. 나뭇잎은 모두 몇 장일까요?`,
+      },
+      {
+        op: 'add', hero: '🦖', item: '👣', unit: '개',
+        text: (a, b, n) => `모래밭에 공룡 발자국이 ${n(a)} 있어요. 쿵쿵 걸어서 ${n(b)}가 더 생겼어요. 발자국은 모두 몇 개일까요?`,
+      },
+      {
+        op: 'sub', hero: '🌋', item: '🪨', unit: '개', leaveStyle: 'poof', leaveItem: '💨',
+        text: (a, b, n) => `화산 앞에 돌멩이가 ${n(a)} 있어요. 공룡이 꼬리로 ${n(b)}를 툭 쳐서 날렸어요. 남은 돌멩이는 몇 개일까요?`,
+      },
+      {
+        op: 'sub', hero: '🌋', item: '🦖', unit: '마리', leaveStyle: 'drive',
+        text: (a, b, n) => `공룡 ${n(a)}가 놀고 있어요. ${n(b)}가 집으로 돌아갔어요. 남은 공룡은 몇 마리일까요?`,
+      },
+      {
+        op: 'ten', hero: '🦕', item: '🍃', unit: '장',
+        text: (a, b, n) => `목이 긴 공룡은 나뭇잎 ${n(b)}을 먹고 싶어요. 지금 ${n(a)}을 먹었어요. 몇 장을 더 먹어야 할까요?`,
+      },
+      {
+        op: 'split', hero: '🦖', item: '🦴', unit: '개',
+        text: (a, b, n) => `티라노가 뼈다귀 ${n(a)}를 두 구멍에 묻었어요. 이쪽 구멍에 ${n(b)}가 있어요. 상자 속 구멍에는 몇 개 있을까요?`,
+      },
     ],
     stickers: [
       st('d-bronto', '🦕', '목이 긴 공룡'), st('d-trex', '🦖', '티라노사우루스'), st('d-egg', '🥚', '공룡 알'),
@@ -234,6 +299,8 @@ export const WORLDS: World[] = [
       { hero: '🅿️', item: '🚗', name: '자동차', unit: '대' },
       { hero: '🚌', item: '🧒', name: '어린이', unit: '명' },
       { hero: '🚛', item: '📦', name: '상자', unit: '개' },
+      { hero: '🚂', item: '🚃', name: '기차 칸', unit: '칸' },
+      { hero: '🚓', item: '🚨', name: '경광등', unit: '개' },
     ],
     scenarios: [
       {
@@ -275,6 +342,30 @@ export const WORLDS: World[] = [
       {
         op: 'split', hero: '🚛', item: '📦', unit: '개',
         text: (a, b, n) => `상자 ${n(a)}를 트럭 두 대에 나눠 실었어요. 이쪽 트럭에 ${n(b)}가 있어요. 다른 트럭에는 몇 개 있을까요?`,
+      },
+      {
+        op: 'add', hero: '🚂', item: '🚃', unit: '칸',
+        text: (a, b, n) => `기차에 ${n(a)}이 있어요. ${n(b)}을 더 붙였어요. 기차는 모두 몇 칸일까요?`,
+      },
+      {
+        op: 'add', hero: '⛽', item: '🚕', unit: '대',
+        text: (a, b, n) => `주유소에 택시가 ${n(a)} 있어요. ${n(b)}가 더 왔어요. 택시는 모두 몇 대일까요?`,
+      },
+      {
+        op: 'sub', hero: '🚦', item: '🚙', unit: '대', leaveStyle: 'drive',
+        text: (a, b, n) => `신호등 앞에 차가 ${n(a)} 서 있어요. 초록불이 켜져서 ${n(b)}가 출발했어요. 남은 차는 몇 대일까요?`,
+      },
+      {
+        op: 'sub', hero: '🚛', item: '📦', unit: '개', leaveStyle: 'drive',
+        text: (a, b, n) => `트럭에 상자가 ${n(a)} 있어요. ${n(b)}를 내려놓았어요. 트럭에 남은 상자는 몇 개일까요?`,
+      },
+      {
+        op: 'ten', hero: '🚂', item: '🚃', unit: '칸',
+        text: (a, b, n) => `기차는 ${n(b)}을 이어야 출발해요. 지금 ${n(a)}이 있어요. 몇 칸을 더 붙여야 할까요?`,
+      },
+      {
+        op: 'split', hero: '🚂', item: '🧒', unit: '명',
+        text: (a, b, n) => `어린이 ${n(a)}이 기차 두 칸에 나눠 탔어요. 이쪽 칸에 ${n(b)}이 있어요. 다른 칸에는 몇 명 있을까요?`,
       },
     ],
     stickers: [

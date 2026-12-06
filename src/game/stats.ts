@@ -4,12 +4,13 @@ import { dateKey, shiftDate, type Attempt } from '../lib/storage'
 
 export const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean }[] = [
   { id: 'match', label: '같은 수 고르기', test: (x) => x.op === 'match' },
-  { id: 'compare', label: '크기 비교', test: (x) => x.op === 'compare' },
-  { id: 'sequence', label: '수 순서', test: (x) => x.op === 'sequence' },
+  { id: 'compare', label: '크기 비교', test: (x) => x.op === 'compare' || x.op === 'fewer' },
+  { id: 'sequence', label: '수 순서', test: (x) => x.op === 'sequence' || x.op === 'countdown' },
   { id: 'add5', label: '더하기 (5까지)', test: (x) => x.op === 'add' && x.a + x.b <= 5 },
   { id: 'add10', label: '더하기 (10까지)', test: (x) => x.op === 'add' && x.a + x.b > 5 },
   { id: 'sub5', label: '빼기 (5까지)', test: (x) => x.op === 'sub' && x.a <= 5 },
   { id: 'sub10', label: '빼기 (10까지)', test: (x) => x.op === 'sub' && x.a > 5 },
+  { id: 'part', label: '빈칸 채우기', test: (x) => x.op === 'part' },
   { id: 'ten', label: '10 만들기', test: (x) => x.op === 'ten' },
   { id: 'split', label: '가르기', test: (x) => x.op === 'split' },
   { id: 'carry', label: '10 넘기 (20까지)', test: (x) => x.op === 'carry' },

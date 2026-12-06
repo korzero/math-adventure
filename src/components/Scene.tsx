@@ -74,16 +74,19 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         </div>
       )
     case 'ten':
-      // 10칸 틀: 채워진 칸 + 빈칸(눌러서 셀 수 있음)
+    case 'part': {
+      // 10 만들기는 10칸 틀, 빈칸 채우기는 b칸: 채워진 칸 + 빈칸(눌러서 셀 수 있음)
+      const total = q.op === 'ten' ? 10 : q.b
       return (
         <div className="scene">
           {renderGroup(
-            [...slots('a', q.a, () => 'item'), ...slots('e', 10 - q.a, () => 'empty')],
+            [...slots('a', q.a, () => 'item'), ...slots('e', total - q.a, () => 'empty')],
             0,
-            'ten-frame',
+            q.op === 'ten' ? 'ten-frame' : '',
           )}
         </div>
       )
+    }
     case 'split':
       return (
         <div className="scene split">
@@ -124,6 +127,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
       )
     }
     case 'compare':
+    case 'fewer':
       return (
         <div className="scene compare">
           {renderGroup(slots('a', q.a, () => 'item'), 0)}
@@ -131,7 +135,8 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
           {renderGroup(slots('b', q.b, () => 'item'), 0)}
         </div>
       )
-    case 'sequence': {
+    case 'sequence':
+    case 'countdown': {
       const nums = sequenceNumbers(q)
       return (
         <div className="scene">

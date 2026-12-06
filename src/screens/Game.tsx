@@ -145,7 +145,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
     const cur = countedRef.current
     if (cur[key]) return
     // 10 만들기는 채운 칸과 빈칸을 따로 셉니다
-    const scope = q.op === 'ten' ? key[0] : ''
+    const scope = q.op === 'ten' || q.op === 'part' ? key[0] : ''
     const n = Object.keys(cur).filter((k) => k.startsWith(scope)).length + 1
     setCounted({ ...cur, [key]: n })
     speak(countWord(n), 1.05)
@@ -170,8 +170,10 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
       const fill = 10 - q.a
       return `먼저 10을 만들어 봐! ${q.a} 더하기 ${fill}${eunNeun(fill)} 10, 남은 ${q.b - fill}${eunNeun(q.b - fill)}?`
     }
-    if (q.op === 'compare') return '하나씩 세어서 비교해 볼까?'
+    if (q.op === 'compare' || q.op === 'fewer') return '하나씩 세어서 비교해 볼까?'
     if (q.op === 'sequence') return '하나, 둘, 셋 하고 순서대로 세어 볼까?'
+    if (q.op === 'countdown') return '큰 수부터 하나씩 작아져요. 거꾸로 세어 볼까?'
+    if (q.op === 'part' && showPicture) return '빈칸을 하나씩 눌러서 세어 볼까?'
     if (!showPicture) return '어려우면 전구를 눌러서 그림을 봐!'
     return pick(ENCOURAGE)
   }
@@ -252,7 +254,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
         </div>
       )}
 
-      <div className={`choices${q.op === 'compare' ? ' wide' : ''}`}>
+      <div className={`choices${q.op === 'compare' || q.op === 'fewer' ? ' wide' : ''}`}>
         {solved ? (
           <button
             className="next-btn"
