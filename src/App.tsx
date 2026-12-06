@@ -35,12 +35,17 @@ import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './lit
 import { Coloring } from './little/Coloring'
 import { Memory } from './little/Memory'
 import { Hidden } from './little/Hidden'
+import { Maze } from './little/Maze'
+import { Puzzle } from './little/Puzzle'
 import { Quiz } from './little/Quiz'
 import { HangulMenu } from './hangul/HangulMenu'
 import { ChoiceGame } from './components/ChoiceGame'
 import { HANGUL_KINDS, makeHangulRound, type HangulKind } from './hangul/questions'
 import { hangulTraceItems } from './hangul/write'
 import { WordOfDay } from './hangul/WordOfDay'
+import { Dictation } from './hangul/Dictation'
+import { StoryOrder } from './hangul/StoryOrder'
+import { makeDictationRound, storyRound } from './hangul/more'
 import { todayWord } from './hangul/words'
 import { THINK_KINDS, makeThinkRound } from './think/questions'
 
@@ -417,6 +422,26 @@ export default function App() {
             onFinish={(done, total) => finishHangul(Array.from({ length: total }, (_, i) => i < done.length))}
           />
         )
+      if (kind === 'dictation')
+        return (
+          <Dictation
+            key={screen.round}
+            make={() => makeDictationRound(progress.settings.roundSize)}
+            voicePraise={progress.settings.voicePraise}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onFinish={finishHangul}
+          />
+        )
+      if (kind === 'story')
+        return (
+          <StoryOrder
+            key={screen.round}
+            make={() => storyRound(progress.settings.roundSize)}
+            voicePraise={progress.settings.voicePraise}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onFinish={finishHangul}
+          />
+        )
       return (
         <ChoiceGame
           key={screen.round}
@@ -453,6 +478,8 @@ export default function App() {
         )
       if (screen.kind === 'memory') return <Memory key={screen.round} onBack={toRoom} onDone={done} />
       if (screen.kind === 'hidden') return <Hidden key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'maze') return <Maze key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'puzzle') return <Puzzle key={screen.round} onBack={toRoom} onDone={done} />
       return <Quiz key={screen.round} kind={screen.kind} onBack={toRoom} onDone={done} />
     }
     case 'little-done':

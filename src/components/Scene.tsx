@@ -64,6 +64,50 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
           {renderGroup(slots('b', q.b, () => 'item'), q.a + 3)}
         </div>
       )
+    case 'three': {
+      const c = q.c ?? 0
+      return (
+        <div className="scene three">
+          {renderGroup(slots('a', q.a, () => 'item'), 0)}
+          <div className="scene-op">+</div>
+          {renderGroup(slots('b', q.b, () => 'item'), q.a + 2)}
+          <div className="scene-op">+</div>
+          {renderGroup(slots('c', c, () => 'item'), q.a + q.b + 4)}
+        </div>
+      )
+    }
+    case 'add2':
+      return (
+        <div className="scene">
+          <TensBlocks n={q.a} />
+          <div className="scene-op">+</div>
+          <TensBlocks n={q.b} />
+        </div>
+      )
+    case 'sub2':
+      return (
+        <div className="scene">
+          <TensBlocks n={q.a} take={q.b} leaving={leaving} />
+        </div>
+      )
+    case 'skip': {
+      const nums = sequenceNumbers(q)
+      return (
+        <div className="scene">
+          <div className="stones-row skip-row">
+            <span className="stones-hero">{scenario.hero}</span>
+            {nums.map((n, i) => (
+              <div key={i} className="skip-step">
+                {i > 0 && <span className="skip-hop">+{q.c}</span>}
+                <div className={`stone${i === q.b ? ' missing' : ''}${i === q.b && solved ? ' filled' : ''}`}>
+                  {i === q.b ? (solved ? n : '?') : n}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    }
     case 'sub':
       return (
         <div className="scene">
@@ -177,4 +221,33 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         </div>
       )
   }
+}
+
+/** 두 자리 수: 열 칸 막대(십)와 낱개. take만큼은 빠져나가요(빼기) */
+function TensBlocks({ n, take = 0, leaving = false }: { n: number; take?: number; leaving?: boolean }) {
+  const tens = Math.floor(n / 10)
+  const ones = n % 10
+  const goTens = Math.floor(take / 10)
+  const goOnes = take % 10
+  return (
+    <div className="tens-blocks" role="img" aria-label={`십 묶음 ${tens}개, 낱개 ${ones}개`}>
+      <div className="blocks">
+        {Array.from({ length: tens }, (_, i) => (
+          <span key={i} className={`ten-bar${leaving && i >= tens - goTens ? ' going' : ''}`}>
+            {Array.from({ length: 10 }, (_, k) => (
+              <i key={k} />
+            ))}
+          </span>
+        ))}
+        {ones > 0 && (
+          <span className="ones">
+            {Array.from({ length: ones }, (_, k) => (
+              <i key={k} className={leaving && k >= ones - goOnes ? 'going' : ''} />
+            ))}
+          </span>
+        )}
+      </div>
+      <span className="tens-num">{n}</span>
+    </div>
+  )
 }

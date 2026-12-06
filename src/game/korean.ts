@@ -3,19 +3,20 @@
 const NATIVE_1 = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉']
 const COUNT_1 = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉']
 
-/** 단위 앞에 붙는 고유어 수: 한(개), 열세(개), 스무(개) */
+const NATIVE_TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔']
+
+/** 단위 앞에 붙는 고유어 수: 한(개), 열세(개), 스무(개), 서른두(개) */
 export function nativeNum(n: number): string {
   if (n === 0) return '영'
   if (n === 20) return '스무'
-  if (n < 10) return NATIVE_1[n]
-  return '열' + NATIVE_1[n - 10]
+  if (n >= 100) return String(n)
+  return NATIVE_TENS[Math.floor(n / 10)] + NATIVE_1[n % 10]
 }
 
-/** 셀 때 쓰는 말: 하나, 둘 … 열하나 … 스물 */
+/** 셀 때 쓰는 말: 하나, 둘 … 열하나 … 스물 … 서른둘 */
 export function countWord(n: number): string {
-  if (n === 20) return '스물'
-  if (n < 10) return COUNT_1[n] ?? String(n)
-  return '열' + COUNT_1[n - 10]
+  if (n >= 100 || n <= 0) return String(n)
+  return NATIVE_TENS[Math.floor(n / 10)] + COUNT_1[n % 10]
 }
 
 /** 한글 단어의 마지막 글자에 받침이 있는지 */

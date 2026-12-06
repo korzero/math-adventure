@@ -6,7 +6,7 @@ import { speak } from '../lib/speech'
 import type { Little } from '../lib/storage'
 import { QUIZ_INFO, type QuizKind } from './info'
 
-export type LittleKind = 'coloring' | 'memory' | 'hidden' | QuizKind
+export type LittleKind = 'coloring' | 'memory' | 'hidden' | 'maze' | 'puzzle' | QuizKind
 
 export const STAMPS_PER_BOARD = 10
 const STAMP_FACES = ['🐶', '🦖', '🚗', '🐰', '🦕', '🚒', '🐻', '🐢', '🚌', '🦁']
@@ -16,6 +16,8 @@ const GAMES: { kind: LittleKind; emoji: string; title: string; say: string }[] =
   ...(['colors', 'shapes', 'animals', 'count'] as QuizKind[]).map((k) => ({ kind: k, ...QUIZ_INFO[k] })),
   { kind: 'memory', emoji: '🃏', title: '짝 맞추기', say: '짝 맞추기! 같은 그림을 찾아요.' },
   { kind: 'hidden', emoji: '🔎', title: '숨은 그림 찾기', say: '숨은 그림 찾기! 그림 속에 숨은 친구를 찾아요.' },
+  { kind: 'maze', emoji: '🌀', title: '미로 찾기', say: '미로 찾기! 손가락으로 길을 따라가요.' },
+  { kind: 'puzzle', emoji: '🧩', title: '조각 퍼즐', say: '조각 퍼즐! 조각을 맞춰 그림을 완성해요.' },
 ]
 
 function StampBoard({ stamps, fresh = false }: { stamps: number; fresh?: boolean }) {

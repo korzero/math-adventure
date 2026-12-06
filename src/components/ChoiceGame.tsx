@@ -131,6 +131,39 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         )}
         {s.blocks && <Blocks {...s.blocks} />}
         {s.share && <Share {...s.share} solved={solved} />}
+        {s.line && <Line {...s.line} solved={solved} />}
+        {s.grid && (
+          <div className="pos-grid" role="img" aria-label="그림 칸">
+            {s.grid.map((g, i) => (
+              <span key={i} className={`pos-cell${g ? ' on' : ''}${i === 4 ? ' center' : ''}${solved && i === s.gridMark ? ' mark' : ''}`}>
+                {g}
+              </span>
+            ))}
+          </div>
+        )}
+        {s.pile &&
+          (solved && s.tally ? (
+            <div className="tally" role="img" aria-label="그림그래프">
+              {s.tally.map((t) => (
+                <div key={t.emoji} className={`tally-row${s.ask === t.emoji ? ' ask' : ''}`}>
+                  <span className="tally-items">
+                    {Array.from({ length: t.count }, (_, k) => (
+                      <span key={k}>{t.emoji}</span>
+                    ))}
+                  </span>
+                  <b>{t.count}</b>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="pile">
+              {s.pile.map((p, i) => (
+                <span key={i} className={s.ask === p ? 'ask' : ''}>
+                  {p}
+                </span>
+              ))}
+            </div>
+          ))}
         {s.pattern && (
           <div className="pattern">
             {s.pattern.map((p, i) =>
@@ -154,7 +187,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
                   {solved ? q.answer : '?'}
                 </span>
               ) : (
-                <span key={i} className={p === '+' || p === '=' ? 'eq-op' : 'h-char'}>
+                <span key={i} className={p === '+' || p === '=' || p === '→' ? 'eq-op' : 'h-char'}>
                   {p}
                 </span>
               ),
@@ -192,7 +225,14 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
               aria-label={c.name}
               onClick={() => choose(c)}
             >
-              {c.emoji ?? c.text}
+              {c.emoji && c.text ? (
+                <span className="h-both">
+                  <span>{c.emoji}</span>
+                  <small>{c.text}</small>
+                </span>
+              ) : (
+                (c.emoji ?? c.text)
+              )}
             </button>
           ))
         )}
@@ -223,6 +263,28 @@ function Share({ item, total, friends, solved }: { item: string; total: number; 
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+const ORDINALS = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째']
+
+/** 줄 선 친구들: 세기 시작하는 쪽에 화살표, 맞히면 차례 이름이 붙어요 */
+function Line({ items, fromLeft, mark, ask, solved }: { items: string[]; fromLeft: boolean; mark: number; ask?: number; solved: boolean }) {
+  const order = (i: number) => (fromLeft ? i : items.length - 1 - i)
+  return (
+    <div className={`line-row${fromLeft ? '' : ' from-right'}`}>
+      {fromLeft && <span className="line-start">시작 ➡️</span>}
+      {items.map((x, i) => {
+        const counted = solved && order(i) <= order(mark)
+        return (
+          <span key={i} className={`line-item${i === ask ? ' ask' : ''}${solved && i === mark ? ' mark' : ''}`}>
+            <span className="line-emoji">{x}</span>
+            <small className={counted ? 'on' : ''}>{counted ? ORDINALS[order(i)] : ''}</small>
+          </span>
+        )
+      })}
+      {!fromLeft && <span className="line-start">⬅️ 시작</span>}
     </div>
   )
 }

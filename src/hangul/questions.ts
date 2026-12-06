@@ -19,10 +19,11 @@ import {
   vowelSound,
   type Word,
 } from './hangul'
+import { makeMoreHangulRound, type MoreHangulKind } from './more'
 
 export type HangulKind =
   | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
-  | 'double' | 'sentence'
+  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story'
 
 export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
@@ -40,6 +41,11 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'listen', emoji: '👂', title: '듣고 고르기', desc: '듣고 낱말 고르기', say: '듣고 고르기! 소리를 듣고 맞는 낱말을 골라요.' },
   { kind: 'sentence', emoji: '📝', title: '문장 읽기', desc: '강아지가 자요', say: '문장 읽기! 짧은 문장을 읽고 맞는 그림을 골라요.' },
   { kind: 'opposite', emoji: '↔️', title: '반대말 찾기', desc: '크다 ↔ 작다', say: '반대말 찾기! 뜻이 반대인 낱말을 골라요.' },
+  { kind: 'dictation', emoji: '🎧', title: '받아쓰기', desc: '듣고 글자 놓기', say: '받아쓰기! 낱말을 잘 듣고 글자를 차례로 놓아요.' },
+  { kind: 'mimic', emoji: '🐸', title: '흉내 내는 말', desc: '멍멍·깡충깡충', say: '흉내 내는 말! 소리나 모양을 흉내 내는 말을 찾아요.' },
+  { kind: 'chain', emoji: '🚂', title: '끝말잇기', desc: '기차 → 차표', say: '끝말잇기! 끝 글자로 시작하는 낱말을 찾아요.' },
+  { kind: 'diphthong', emoji: '🍎', title: '어려운 모음', desc: 'ㅘ·ㅝ·ㅢ·ㅐ', say: '어려운 모음! 사과의 과, 의자의 의를 찾아요.' },
+  { kind: 'story', emoji: '🎞️', title: '이야기 순서', desc: '무엇이 먼저일까?', say: '이야기 순서! 그림을 일어난 차례대로 놓아요.' },
 ]
 
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
@@ -363,6 +369,7 @@ function makeSentence(wi: number, di: number): HQuestion {
 }
 
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
+  if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
   if (kind === 'double') {
     // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로
     const doubles = shuffle(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ'])

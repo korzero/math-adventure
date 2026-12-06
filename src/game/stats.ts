@@ -15,6 +15,10 @@ export const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean 
   { id: 'split', label: '가르기', test: (x) => x.op === 'split' },
   { id: 'carry', label: '10 넘기 (20까지)', test: (x) => x.op === 'carry' },
   { id: 'borrow', label: '10에서 빼기 (20까지)', test: (x) => x.op === 'borrow' },
+  { id: 'three', label: '세 수 더하기', test: (x) => x.op === 'three' },
+  { id: 'skip', label: '뛰어 세기', test: (x) => x.op === 'skip' },
+  { id: 'add2', label: '두 자리 더하기', test: (x) => x.op === 'add2' },
+  { id: 'sub2', label: '두 자리 빼기', test: (x) => x.op === 'sub2' },
 ]
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
@@ -95,7 +99,7 @@ export function reviewFacts(log: Attempt[], levelId: number): Fact[] {
   return [...latest.values()]
     .filter((x) => !x.ok && answerOf(x) >= 1)
     .sort((p, q) => q.t - p.t)
-    .map(({ op, a, b }) => ({ op, a, b }))
+    .map(({ op, a, b, c }) => ({ op, a, b, ...(c !== undefined ? { c } : {}) }))
 }
 
 export type ReviewFact = Fact & { l: number }
@@ -108,7 +112,7 @@ export function allReviewFacts(log: Attempt[]): ReviewFact[] {
   return [...latest.values()]
     .filter((x) => !x.ok && answerOf(x) >= 1)
     .sort((p, q) => q.t - p.t)
-    .map(({ op, a, b, l }) => ({ op, a, b, l }))
+    .map(({ op, a, b, c, l }) => ({ op, a, b, l, ...(c !== undefined ? { c } : {}) }))
 }
 
 // ---------- 난이도 추천 ----------

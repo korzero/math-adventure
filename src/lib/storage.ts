@@ -9,6 +9,7 @@ export interface Attempt {
   op: Op
   a: number
   b: number
+  c?: number // 세 수 더하기의 세 번째 수, 뛰어 세기 간격
   ok: boolean // 처음에 바로 맞혔는지
   tries: number
   ms: number // 걸린 시간

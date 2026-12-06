@@ -7,11 +7,15 @@ export type Op =
   | 'countdown' // 거꾸로 세는 징검다리
   | 'part' // 빈칸 채우기: a + ? = b
   | 'borrow' // 10에서 빼기: 13 − 5 (받아내림 준비)
+  | 'three' // 세 수 더하기: 2 + 3 + 4
+  | 'add2' // 두 자리 수 더하기 (받아올림 없이): 23 + 4, 30 + 20
+  | 'sub2' // 두 자리 수 빼기 (받아내림 없이): 28 − 5, 47 − 23
+  | 'skip' // 뛰어 세기: 2씩, 5씩, 10씩
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
-/** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?
+/** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?, three: a+b+c, skip: c씩 뛰어 세기
  *  n(x)는 "3개"(화면용) 또는 "세 개"(음성용)처럼 숫자+단위를 만들어 줍니다. */
-type TextFn = (a: number, b: number, n: (x: number) => string) => string
+type TextFn = (a: number, b: number, n: (x: number) => string, c: number) => string
 
 export interface Scenario {
   op: Op
@@ -74,6 +78,10 @@ export const LEVELS: Level[] = [
   { id: 11, icon: '🚀', label: '10 넘기', sub: '20까지', ops: ['carry'], min: 11, max: 18, numbersOk: true },
   { id: 12, icon: '🔲', label: '빈칸 채우기', sub: '3 + □ = 7', ops: ['part'], min: 3, max: 10, numbersOk: true },
   { id: 13, icon: '🛝', label: '10에서 빼기', sub: '20까지 빼기', ops: ['borrow'], min: 11, max: 18, numbersOk: true },
+  { id: 14, icon: '🍡', label: '세 수 더하기', sub: '2 + 3 + 4', ops: ['three'], min: 3, max: 15, numbersOk: true },
+  { id: 15, icon: '🦘', label: '뛰어 세기', sub: '2씩·5씩·10씩', ops: ['skip'], min: 2, max: 50, numbersOk: false },
+  { id: 16, icon: '🧱', label: '두 자리 더하기', sub: '23 + 4', ops: ['add2'], min: 11, max: 99, numbersOk: true },
+  { id: 17, icon: '🪜', label: '두 자리 빼기', sub: '28 − 5', ops: ['sub2'], min: 11, max: 99, numbersOk: true },
 ]
 
 export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
@@ -82,11 +90,12 @@ export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
 export const SECTIONS: { title: string; levels: number[] }[] = [
   { title: '수 감각', levels: [10, 8, 9] },
   { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 12, 5] },
-  { title: '10 친구', levels: [6, 7, 11, 13] },
+  { title: '10 친구', levels: [6, 7, 14, 11, 13] },
+  { title: '더 큰 수', levels: [15, 16, 17] },
 ]
 
 /** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
-export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 11, 13]
+export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 14, 11, 13, 15, 16, 17]
 
 /** 틀린 문제 다시 하기: 여러 단계의 문제를 섞어 내므로 단계 하나에 매이지 않아요 */
 export const REVIEW_LEVEL: Level = {
@@ -113,6 +122,11 @@ function basicScenarios(list: Basic[]): Scenario[] {
     {
       op: 'countdown' as const, hero: b.hero, item: b.item, unit: b.unit,
       text: () => '거꾸로 세는 징검다리예요. 큰 수부터 하나씩 작아져요. 빈 돌에 들어갈 숫자는 무엇일까요?',
+    },
+    {
+      op: 'skip' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: (_a: number, _b: number, _n: (x: number) => string, c: number) =>
+        `${c}씩 뛰어 세는 징검다리예요. 빈 돌에 들어갈 숫자는 무엇일까요?`,
     },
     {
       op: 'match' as const, hero: b.hero, item: b.item, unit: b.unit,
@@ -202,6 +216,18 @@ export const WORLDS: World[] = [
         op: 'split', hero: '🐻', item: '🍯', unit: '개',
         text: (a, b, n) => `곰이 꿀단지 ${n(a)}를 두 동굴에 숨겼어요. 이쪽 동굴에 ${n(b)}가 있어요. 상자 속 동굴에는 몇 개 있을까요?`,
       },
+      {
+        op: 'three', hero: '🐿️', item: '🌰', unit: '개',
+        text: (a, b, n, c) => `다람쥐가 아침에 도토리 ${n(a)}, 점심에 ${n(b)}, 저녁에 ${n(c)}를 주웠어요. 도토리는 모두 몇 개일까요?`,
+      },
+      {
+        op: 'three', hero: '🐔', item: '🥚', unit: '개',
+        text: (a, b, n, c) => `암탉이 월요일에 달걀 ${n(a)}, 화요일에 ${n(b)}, 수요일에 ${n(c)}를 낳았어요. 달걀은 모두 몇 개일까요?`,
+      },
+      {
+        op: 'three', hero: '🐧', item: '🐟', unit: '마리',
+        text: (a, b, n, c) => `펭귄 가족이 물고기를 잡았어요. 아빠가 ${n(a)}, 엄마가 ${n(b)}, 아기가 ${n(c)}를 잡았어요. 물고기는 모두 몇 마리일까요?`,
+      },
     ],
     stickers: [
       st('a-dog', '🐶', '강아지'), st('a-cat', '🐱', '고양이'), st('a-rabbit', '🐰', '토끼'),
@@ -288,6 +314,18 @@ export const WORLDS: World[] = [
         op: 'split', hero: '🦖', item: '🦴', unit: '개',
         text: (a, b, n) => `티라노가 뼈다귀 ${n(a)}를 두 구멍에 묻었어요. 이쪽 구멍에 ${n(b)}가 있어요. 상자 속 구멍에는 몇 개 있을까요?`,
       },
+      {
+        op: 'three', hero: '🦕', item: '🥚', unit: '개',
+        text: (a, b, n, c) => `공룡 둥지 세 곳에 알이 있어요. 첫째 둥지에 ${n(a)}, 둘째 둥지에 ${n(b)}, 셋째 둥지에 ${n(c)}가 있어요. 알은 모두 몇 개일까요?`,
+      },
+      {
+        op: 'three', hero: '🦖', item: '🦴', unit: '개',
+        text: (a, b, n, c) => `티라노가 산에서 뼈다귀 ${n(a)}, 강에서 ${n(b)}, 숲에서 ${n(c)}를 찾았어요. 뼈다귀는 모두 몇 개일까요?`,
+      },
+      {
+        op: 'three', hero: '🦕', item: '🍃', unit: '장',
+        text: (a, b, n, c) => `목이 긴 공룡이 나뭇잎을 아침에 ${n(a)}, 점심에 ${n(b)}, 저녁에 ${n(c)}을 먹었어요. 나뭇잎은 모두 몇 장일까요?`,
+      },
     ],
     stickers: [
       st('d-bronto', '🦕', '목이 긴 공룡'), st('d-trex', '🦖', '티라노사우루스'), st('d-egg', '🥚', '공룡 알'),
@@ -373,6 +411,18 @@ export const WORLDS: World[] = [
       {
         op: 'split', hero: '🚂', item: '🧒', unit: '명',
         text: (a, b, n) => `어린이 ${n(a)}이 기차 두 칸에 나눠 탔어요. 이쪽 칸에 ${n(b)}이 있어요. 다른 칸에는 몇 명 있을까요?`,
+      },
+      {
+        op: 'three', hero: '🚌', item: '🧒', unit: '명',
+        text: (a, b, n, c) => `버스에 첫째 정류장에서 어린이 ${n(a)}, 둘째 정류장에서 ${n(b)}, 셋째 정류장에서 ${n(c)}이 탔어요. 어린이는 모두 몇 명일까요?`,
+      },
+      {
+        op: 'three', hero: '🚂', item: '🚃', unit: '칸',
+        text: (a, b, n, c) => `빨간 기차 ${n(a)}, 파란 기차 ${n(b)}, 노란 기차 ${n(c)}을 이어 붙였어요. 기차는 모두 몇 칸일까요?`,
+      },
+      {
+        op: 'three', hero: '🅿️', item: '🚗', unit: '대',
+        text: (a, b, n, c) => `주차장에 아침에 자동차 ${n(a)}, 점심에 ${n(b)}, 저녁에 ${n(c)}가 들어왔어요. 자동차는 모두 몇 대일까요?`,
       },
     ],
     stickers: [

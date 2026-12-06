@@ -14,7 +14,10 @@ import {
   type Fact,
   type Question,
 } from '../game/questions'
-import { eunNeun } from '../game/korean'
+import { eunNeun, iGa, waGwa } from '../game/korean'
+
+/** 숫자 뒤 '을/를': 3을, 2를 */
+const eulReulN = (n: number) => ([2, 4, 5, 9].includes(n % 10) ? '를' : '을')
 import type { ReviewFact } from '../game/stats'
 import { ENCOURAGE, PRAISE } from '../game/phrases'
 import { Scene } from '../components/Scene'
@@ -59,6 +62,7 @@ export function Game({ world, level, review, fixed, numbersOnly, voicePraise, ro
     const q = questions[idx]
     const attempt: Attempt = {
       t: Date.now(), d: dateKey(), w: world.id, l: fixed?.[idx]?.l ?? level.id, op: q.op, a: q.a, b: q.b, ok, tries, ms,
+      ...(q.c !== undefined ? { c: q.c } : {}),
       ...(np ? { np: true } : {}),
     }
     const next = [...attempts, attempt]
@@ -133,7 +137,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
     const intro = q.review ? '아까 어려웠던 문제야. 다시 해 볼까? ' : ''
     const text = picture ? storyText(q, true) : equationQuestion(q)
     later(() => speak(intro + text), 350)
-    if ((q.op === 'sub' || q.op === 'borrow') && picture) {
+    if ((q.op === 'sub' || q.op === 'borrow' || q.op === 'sub2') && picture) {
       later(() => {
         setLeaving(true)
         setCounted({})
@@ -184,6 +188,14 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
       const ones = q.a - 10
       return `10에서 먼저 빼 봐! 10 빼기 ${q.b}${eunNeun(q.b)} ${left}, ${left} 더하기 ${ones}${eunNeun(ones)}?`
     }
+    if (q.op === 'three') {
+      const c = q.c ?? 0
+      if (q.a + q.b === 10) return `${q.a} 더하기 ${q.b}${eunNeun(q.b)} 10! 10 더하기 ${c}${eunNeun(c)}?`
+      if (q.a + c === 10) return `${q.a}${waGwa(q.a)} ${c}${iGa(c)} 만나면 10! 10 더하기 ${q.b}${eunNeun(q.b)}?`
+      return `앞의 두 수를 먼저 더해 봐! ${q.a} 더하기 ${q.b}${eunNeun(q.b)} ${q.a + q.b}, 그다음 ${c}${eulReulN(c)} 더하면?`
+    }
+    if (q.op === 'add2' || q.op === 'sub2') return '긴 막대는 십, 작은 네모는 하나예요. 막대끼리, 네모끼리 세어 볼까?'
+    if (q.op === 'skip') return `${q.c}씩 커져요. 앞의 수에 ${q.c}${eulReulN(q.c ?? 0)} 더해 볼까?`
     if (q.op === 'compare' || q.op === 'fewer') return '하나씩 세어서 비교해 볼까?'
     if (q.op === 'sequence') return '하나, 둘, 셋 하고 순서대로 세어 볼까?'
     if (q.op === 'countdown') return '큰 수부터 하나씩 작아져요. 거꾸로 세어 볼까?'

@@ -2,8 +2,9 @@
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import { eulReul, ieyo, iGa, waGwaW } from '../game/korean'
 import { nativeNum, pick, rand, shuffle } from '../game/questions'
+import { makeMoreRound, MORE_MAKERS, type MoreKind } from './more'
 
-export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure'
+export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind
 
 export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc: string; say: string }[] = [
   { kind: 'clock', emoji: '⏰', title: '시계 보기', desc: '몇 시일까?', say: '시계 보기! 시계가 몇 시를 가리키는지 맞혀요.' },
@@ -13,6 +14,11 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.' },
   { kind: 'share', emoji: '🍬', title: '똑같이 나누기', desc: '사이좋게 나눠요', say: '똑같이 나누기! 친구들과 똑같이 나누면 한 명이 몇 개씩 가질까?' },
   { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.' },
+  { kind: 'ordinal', emoji: '🥇', title: '몇째일까?', desc: '첫째·둘째·셋째', say: '몇째일까? 줄 선 친구들을 차례로 세어 봐요.' },
+  { kind: 'position', emoji: '🧭', title: '어디에 있을까?', desc: '위·아래·왼쪽·오른쪽', say: '어디에 있을까? 위, 아래, 왼쪽, 오른쪽을 알아봐요.' },
+  { kind: 'numread', emoji: '🗣️', title: '수 읽기', desc: '세 개? 삼 층?', say: '수 읽기! 하나 둘로 읽을까, 일 이로 읽을까?' },
+  { kind: 'sort', emoji: '🧺', title: '분류하기', desc: '나누고 세어요', say: '분류하기! 같은 것끼리 모으고 세어 봐요.' },
+  { kind: 'solid', emoji: '📦', title: '입체 모양', desc: '상자·둥근기둥·공', say: '입체 모양! 상자 모양, 둥근기둥 모양, 공 모양을 찾아요.' },
 ]
 
 const opt = (id: string, name: string, text = id): Choice => ({ id, text, name })
@@ -336,6 +342,7 @@ function measureRound(count: number): ChoiceQuestion[] {
 }
 
 export function makeThinkRound(kind: ThinkKind, count: number): ChoiceQuestion[] {
+  if (kind in MORE_MAKERS) return makeMoreRound(kind as MoreKind, count)
   if (kind === 'share') return shareRound(count)
   if (kind === 'measure') return measureRound(count)
   if (kind === 'tens') return tensRound(count)
