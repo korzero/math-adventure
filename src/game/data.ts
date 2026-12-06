@@ -1,8 +1,9 @@
 export type WorldId = 'animal' | 'dino' | 'car'
-export type Op = 'add' | 'sub'
+export type Op = 'add' | 'sub' | 'ten' | 'split'
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
-/** n(x)는 "3개"(화면용) 또는 "세 개"(음성용)처럼 숫자+단위를 만들어 줍니다. */
+/** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?
+ *  n(x)는 "3개"(화면용) 또는 "세 개"(음성용)처럼 숫자+단위를 만들어 줍니다. */
 type TextFn = (a: number, b: number, n: (x: number) => string) => string
 
 export interface Scenario {
@@ -47,6 +48,8 @@ export const LEVELS: Level[] = [
   { id: 3, icon: '➖', label: '빼기', sub: '5까지', ops: ['sub'], min: 2, max: 5 },
   { id: 4, icon: '➖', label: '빼기', sub: '10까지', ops: ['sub'], min: 6, max: 10 },
   { id: 5, icon: '🔀', label: '섞어서', sub: '10까지', ops: ['add', 'sub'], min: 2, max: 10 },
+  { id: 6, icon: '🔟', label: '10 만들기', sub: '모으기', ops: ['ten'], min: 10, max: 10 },
+  { id: 7, icon: '✂️', label: '가르기', sub: '10까지', ops: ['split'], min: 3, max: 10 },
 ]
 
 const st = (id: string, emoji: string, name: string): Sticker => ({ id, emoji, name })
@@ -82,6 +85,22 @@ export const WORLDS: World[] = [
       {
         op: 'sub', hero: '🐧', item: '🐟', unit: '마리', leaveStyle: 'eat',
         text: (a, b, n) => `펭귄이 물고기 ${n(a)} 중에서 ${n(b)}를 먹었어요. 물고기는 몇 마리 남았을까요?`,
+      },
+      {
+        op: 'ten', hero: '🐰', item: '🥕', unit: '개',
+        text: (a, b, n) => `토끼가 당근 ${n(b)}를 모으려고 해요. 지금 ${n(a)}가 있어요. 몇 개가 더 있어야 할까요?`,
+      },
+      {
+        op: 'ten', hero: '🐿️', item: '🌰', unit: '개',
+        text: (a, b, n) => `도토리 상자에는 ${n(b)}가 들어가요. 지금 ${n(a)}가 있어요. 몇 개를 더 넣으면 꽉 찰까요?`,
+      },
+      {
+        op: 'split', hero: '🐿️', item: '🌰', unit: '개',
+        text: (a, b, n) => `다람쥐가 도토리 ${n(a)}를 두 바구니에 나눠 담았어요. 이쪽에 ${n(b)}가 있어요. 선물 상자 속에는 몇 개 있을까요?`,
+      },
+      {
+        op: 'split', hero: '🐧', item: '🐟', unit: '마리',
+        text: (a, b, n) => `펭귄이 물고기 ${n(a)}를 잡아서 둘로 나눴어요. 이쪽에 ${n(b)}가 있어요. 상자 속에는 몇 마리 있을까요?`,
       },
     ],
     stickers: [
@@ -122,6 +141,22 @@ export const WORLDS: World[] = [
         op: 'sub', hero: '🦖', item: '🦴', unit: '개', leaveStyle: 'eat',
         text: (a, b, n) => `티라노에게 뼈다귀가 ${n(a)} 있어요. ${n(b)}를 와구와구 먹었어요. 몇 개 남았을까요?`,
       },
+      {
+        op: 'ten', hero: '🦕', item: '🥚', unit: '개',
+        text: (a, b, n) => `공룡 둥지에는 알이 ${n(b)} 들어가요. 지금 ${n(a)}가 있어요. 몇 개가 더 있으면 꽉 찰까요?`,
+      },
+      {
+        op: 'ten', hero: '🦖', item: '🦴', unit: '개',
+        text: (a, b, n) => `티라노가 뼈다귀 ${n(b)}를 모으고 싶어요. 지금 ${n(a)}가 있어요. 몇 개를 더 찾아야 할까요?`,
+      },
+      {
+        op: 'split', hero: '🦕', item: '🥚', unit: '개',
+        text: (a, b, n) => `공룡 알 ${n(a)}가 두 둥지에 나뉘어 있어요. 이쪽 둥지에 ${n(b)}가 있어요. 상자 속 둥지에는 몇 개 있을까요?`,
+      },
+      {
+        op: 'split', hero: '🌋', item: '🦖', unit: '마리',
+        text: (a, b, n) => `공룡 ${n(a)}가 두 편으로 나눠서 놀아요. 이쪽 편에 ${n(b)}가 있어요. 상자 뒤에는 몇 마리가 숨어 있을까요?`,
+      },
     ],
     stickers: [
       st('d-bronto', '🦕', '목이 긴 공룡'), st('d-trex', '🦖', '티라노사우루스'), st('d-egg', '🥚', '공룡 알'),
@@ -160,6 +195,22 @@ export const WORLDS: World[] = [
       {
         op: 'sub', hero: '🚌', item: '🧒', unit: '명', leaveStyle: 'drive',
         text: (a, b, n) => `버스에 어린이 ${n(a)}이 타고 있어요. ${n(b)}이 내렸어요. 버스에 남은 어린이는 몇 명일까요?`,
+      },
+      {
+        op: 'ten', hero: '🅿️', item: '🚗', unit: '대',
+        text: (a, b, n) => `주차장에는 자동차 ${n(b)}가 들어가요. 지금 ${n(a)}가 있어요. 몇 대가 더 들어올 수 있을까요?`,
+      },
+      {
+        op: 'ten', hero: '🚌', item: '🧒', unit: '명',
+        text: (a, b, n) => `버스에는 어린이 ${n(b)}이 탈 수 있어요. 지금 ${n(a)}이 탔어요. 몇 명이 더 탈 수 있을까요?`,
+      },
+      {
+        op: 'split', hero: '🅿️', item: '🚗', unit: '대',
+        text: (a, b, n) => `자동차 ${n(a)}가 두 주차장에 나눠 있어요. 이쪽에 ${n(b)}가 있어요. 상자 속 주차장에는 몇 대 있을까요?`,
+      },
+      {
+        op: 'split', hero: '🚛', item: '📦', unit: '개',
+        text: (a, b, n) => `상자 ${n(a)}를 트럭 두 대에 나눠 실었어요. 이쪽 트럭에 ${n(b)}가 있어요. 다른 트럭에는 몇 개 있을까요?`,
       },
     ],
     stickers: [

@@ -1,13 +1,30 @@
+import { useState } from 'react'
 import { LEVELS, WORLDS, type Level, type World } from '../game/data'
+import { rand } from '../game/questions'
 import { TopBar } from '../components/TopBar'
-import { bestKey, type Progress } from '../lib/storage'
+import { bestKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
 
-export function Home({ stars, onStart, onStickers }: { stars: number; onStart: () => void; onStickers: () => void }) {
+export function Home({
+  progress,
+  onStart,
+  onStickers,
+  onParent,
+}: {
+  progress: Progress
+  onStart: () => void
+  onStickers: () => void
+  onParent: () => void
+}) {
+  const [gate, setGate] = useState(false)
+  const goal = progress.settings.dailyGoal
+  const done = roundsToday(progress)
+  const streak = goalStreak(progress)
+
   return (
     <div className="screen home">
-      <TopBar stars={stars} />
+      <TopBar stars={progress.stars} />
       <div className="home-heroes">
         <span>🐶</span>
         <span>🦖</span>
@@ -15,6 +32,7 @@ export function Home({ stars, onStart, onStickers }: { stars: number; onStart: (
       </div>
       <h1 className="title">숫자 모험</h1>
       <p className="subtitle">더하기 · 빼기 놀이</p>
+      <DailyGoal done={done} goal={goal} streak={streak} />
       <button
         className="big-btn primary"
         onClick={() => {
@@ -37,6 +55,76 @@ export function Home({ stars, onStart, onStickers }: { stars: number; onStart: (
       >
         📒 스티커북
       </button>
+      <button className="parent-link" onClick={() => setGate(true)}>
+        보호자
+      </button>
+      {gate && (
+        <ParentGate
+          onCancel={() => setGate(false)}
+          onPass={() => {
+            setGate(false)
+            onParent()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+export function DailyGoal({ done, goal, streak }: { done: number; goal: number; streak: number }) {
+  const reached = done >= goal
+  return (
+    <div className={`daily${reached ? ' reached' : ''}`}>
+      <span className="daily-label">{reached ? '🏆 오늘 목표 달성!' : '오늘의 목표'}</span>
+      <span className="daily-chips">
+        {Array.from({ length: goal }, (_, i) => (
+          <span key={i} className={`chip${i < done ? ' on' : ''}`}>
+            {i < done ? '🏅' : ''}
+          </span>
+        ))}
+      </span>
+      {streak >= 2 && <span className="daily-streak">🔥 {streak}일 연속</span>}
+    </div>
+  )
+}
+
+/** 아이가 우연히 들어가지 않도록 곱셈 문제로 잠급니다 */
+function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel: () => void }) {
+  const [[x, y], setPair] = useState(() => [rand(6, 9), rand(6, 9)])
+  const [input, setInput] = useState('')
+  const [bad, setBad] = useState(false)
+
+  const press = (k: string) => {
+    if (k === '⌫') return setInput((v) => v.slice(0, -1))
+    if (k === '확인') {
+      if (Number(input) === x * y) return onPass()
+      setBad(true)
+      setInput('')
+      setPair([rand(6, 9), rand(6, 9)])
+      setTimeout(() => setBad(false), 500)
+      return
+    }
+    setInput((v) => (v.length < 3 ? v + k : v))
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className={`modal${bad ? ' shake' : ''}`} onClick={(e) => e.stopPropagation()}>
+        <h2>보호자 확인</h2>
+        <p className="gate-q">
+          {x} × {y} = <span className="gate-input">{input || '\u00a0'}</span>
+        </p>
+        <div className="keypad">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '확인'].map((k) => (
+            <button key={k} className={k === '확인' ? 'ok' : ''} onClick={() => press(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
+        <button className="modal-close" onClick={onCancel}>
+          닫기
+        </button>
+      </div>
     </div>
   )
 }
