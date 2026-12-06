@@ -13,9 +13,12 @@ import {
   type Word,
 } from './hangul'
 
-export type HangulKind = 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
+export type HangulKind = 'match' | 'jamo' | 'syllable' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
 
-export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string }[] = [
+export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
+  { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
+  { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
+  { kind: 'syllable', emoji: '🎵', title: '글자 듣고 찾기', desc: '나 → 나', say: '글자 듣고 찾기! 소리를 듣고 글자를 찾아요.', easy: true },
   { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
   { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
   { kind: 'build', emoji: '🧩', title: '글자 만들기', desc: 'ㄱ + ㅏ = 가', say: '글자 만들기! 자음과 모음을 합치면 어떤 글자가 될까?' },
@@ -63,6 +66,80 @@ function others<T>(pool: T[], key: (x: T) => string, answerKey: string, n = 2): 
     if (out.length === n) break
   }
   return out
+}
+
+/** 모양이 비슷해 헷갈리기 쉬운 자음끼리 묶음 — 쉬운 놀이에서는 함께 보기로 내지 않아요 */
+const LOOK_ALIKE = [['ㄱ', 'ㅋ'], ['ㄷ', 'ㅌ', 'ㄹ'], ['ㅂ', 'ㅍ'], ['ㅈ', 'ㅊ', 'ㅅ'], ['ㅇ', 'ㅎ'], ['ㄴ', 'ㄷ']]
+const lookAlike = (a: string, b: string) => a === b || LOOK_ALIKE.some((g) => g.includes(a) && g.includes(b))
+
+/** 쉬운 글자: 기본 자음 + 기본 모음, 받침 없음 (가, 너, 무…) */
+const EASY_SYLLABLES = EASY_CONSONANTS.flatMap((c) => BASIC_VOWELS.map((v) => ({ c, v, s: compose(c, v) })))
+
+/** 자음도 모음도 달라 한눈에 구별되는 쉬운 글자 2개 */
+function distinctSyllables(c: string, v: string): string[] {
+  const out: { c: string; v: string; s: string }[] = []
+  for (const x of shuffle(EASY_SYLLABLES)) {
+    if (x.v === v || lookAlike(x.c, c)) continue
+    if (out.some((o) => o.v === x.v || lookAlike(o.c, x.c))) continue
+    out.push(x)
+    if (out.length === 2) break
+  }
+  return out.map((x) => x.s)
+}
+
+/** 이 글자(또는 자음)로 시작하는 낱말 예시 */
+const exampleOf = (test: (w: string) => boolean) => {
+  const list = WORDS.filter((x) => test(x.word))
+  return list.length ? pick(list) : undefined
+}
+
+function makeEasy(kind: 'match' | 'jamo' | 'syllable', key: string): HQuestion {
+  if (kind === 'jamo') {
+    const c = key
+    const name = CONSONANT_NAME[c]
+    const dis: string[] = []
+    for (const x of shuffle(EASY_CONSONANTS)) {
+      if ([c, ...dis].some((y) => lookAlike(x, y))) continue
+      dis.push(x)
+      if (dis.length === 2) break
+    }
+    const ex = exampleOf((w) => initialOf(w) === c)
+    return {
+      kind,
+      show: { listen: true },
+      prompt: '잘 듣고 맞는 자음을 골라요.',
+      say: `${name}! ${name}${eulReul(name)} 찾아요.`,
+      choices: shuffle([c, ...dis]).map((x) => ({ id: x, text: x, name: CONSONANT_NAME[x] })),
+      answer: c,
+      reveal: ex
+        ? { emoji: ex.emoji, text: c, say: `${name}! ${ex.word}${eunNeunW(ex.word)} ${name}${euro(name)} 시작해요.` }
+        : { text: c, say: `${name}!` },
+    }
+  }
+  const d = decompose(key)!
+  const ans = key
+  const ex = exampleOf((w) => w[0] === ans)
+  const reveal = ex ? { emoji: ex.emoji, text: ans, say: `${ans}! ${ex.word}의 ${ans}` } : { text: ans, say: `${ans}!` }
+  const choices = shuffle([ans, ...distinctSyllables(d.cho, d.jung)]).map(syl)
+  if (kind === 'match')
+    return {
+      kind,
+      show: { text: ans },
+      prompt: '똑같은 글자를 찾아요.',
+      say: `${ans}! 똑같은 글자를 찾아요.`,
+      choices,
+      answer: ans,
+      reveal,
+    }
+  return {
+    kind,
+    show: { listen: true },
+    prompt: '잘 듣고 맞는 글자를 골라요.',
+    say: `${ans}! ${ans}${eulReul(ans)} 찾아요.`,
+    choices,
+    answer: ans,
+    reveal,
+  }
 }
 
 function make(kind: HangulKind, word: Word): HQuestion {
@@ -147,8 +224,8 @@ function make(kind: HangulKind, word: Word): HQuestion {
         reveal: { text: w, say: `${ans}! ${w}` },
       }
     }
-    case 'build':
-      throw new Error('build는 makeBuild를 씁니다')
+    default:
+      throw new Error(`${kind}는 따로 만듭니다`)
   }
 }
 
@@ -176,6 +253,21 @@ function makeBuild(): HQuestion {
 }
 
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
+  if (kind === 'match' || kind === 'jamo' || kind === 'syllable') {
+    // 한 판에 같은 것이 두 번 나오지 않게 (글자는 자음도 겹치지 않게 골고루)
+    const keys: string[] = []
+    if (kind === 'jamo') keys.push(...shuffle(EASY_CONSONANTS))
+    else {
+      const usedC = new Set<string>()
+      for (const x of shuffle(EASY_SYLLABLES)) {
+        if (usedC.has(x.c)) continue
+        usedC.add(x.c)
+        keys.push(x.s)
+      }
+    }
+    while (keys.length < count) keys.push(kind === 'jamo' ? pick(EASY_CONSONANTS) : pick(EASY_SYLLABLES).s)
+    return keys.slice(0, count).map((k) => makeEasy(kind, k))
+  }
   if (kind === 'build') {
     const out: HQuestion[] = []
     const seen = new Set<string>()

@@ -1789,6 +1789,23 @@ button {
   background: linear-gradient(180deg, #eaf6ff 0%, #d6ecff 100%);
 }
 .hangul-menu .little-card { background: #fff; }
+.hangul-sections {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vmin, 20px);
+  padding-bottom: 8px;
+}
+.hangul-sections .little-cards { flex: none; }
+.hangul-sections .little-card { padding: clamp(10px, 2vmin, 20px) 8px; }
+.hangul-sections .lc-emoji { font-size: clamp(48px, 9vmin, 90px); }
+.hangul-sec-title { margin: 0 0 clamp(6px, 1.2vmin, 12px) 8px; font-size: clamp(22px, 3.6vmin, 32px); }
+.hk-match { background: #c8f3ef !important; }
+.hk-jamo { background: #fff6d6 !important; }
+.hk-syllable { background: #ffe3f1 !important; }
 .hk-first { background: #fff1b8 !important; }
 .hk-sound { background: #ffd6e8 !important; }
 .hk-build { background: #d4f5dd !important; }
