@@ -1,5 +1,6 @@
 import { pickGlyphs, type TraceItem } from '../game/trace'
 import { CONSONANT_NAME, EASY_CONSONANTS, EASY_VOWELS, WORDS, compose, decompose, euro, initialOf, vowelSound } from './hangul'
+import { ABC_WORDS, LETTERS, koName } from './abc'
 import { eunNeunW } from './questions'
 
 /** 쓰는 순서: 자음 → 모음 → 받침 없는 글자 */
@@ -45,3 +46,22 @@ function item(g: string): TraceItem {
 
 /** 한글 따라 쓰기 한 판 */
 export const hangulTraceItems = (traced: Record<string, number>) => pickGlyphs(ORDER, traced).map(item)
+
+/** 알파벳 따라 쓰기: 덜 쓴 글자부터 다섯 (가끔 작은 글자도) */
+export function abcTraceItems(traced: Record<string, number>): TraceItem[] {
+  return pickGlyphs(LETTERS, traced).map((l) => {
+    const g = Math.random() < 0.3 && !'IJLO'.includes(l) ? l.toLowerCase() : l
+    const [en, emoji] = ABC_WORDS[l]
+    return {
+      glyph: g,
+      say: `${g === l ? '큰 글자' : '작은 글자'} ${koName(l)}! 따라 써 볼까?`,
+      doneSay: `잘 썼어요! ${koName(l)}! ${ABC_WORDS[l][2]}, ${en}!`,
+      side: (
+        <div className="trace-example">
+          <span className="te-emoji">{emoji}</span>
+          <span className="te-word abc-word">{en}</span>
+        </div>
+      ),
+    }
+  })
+}

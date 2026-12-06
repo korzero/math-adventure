@@ -69,7 +69,33 @@ export interface Progress {
   missed: Missed[]
   /** 오늘의 도전을 끝낸 날 */
   challengeDays: string[]
+  /** 날마다 한 놀이 (주간 보고용): 날짜, 놀이 이름(영역:종류), 문제 수, 바로 맞힌 수 */
+  acts: Act[]
+  /** 날마다 쓴 시간(초) */
+  usage: Record<string, number>
+  /** 생활 칭찬판: 날짜 → 한 일 */
+  chores: Record<string, string[]>
+  /** 아이가 쓴 편지 */
+  letters: Letter[]
+  /** 양치·정리 타이머를 끝낸 횟수 (날짜 → 종류들) */
+  timers: Record<string, string[]>
 }
+
+export interface Act {
+  d: string
+  k: string
+  n: number
+  ok: number
+}
+export interface Letter {
+  id: string
+  t: number
+  to: string
+  lines: string[]
+  deco: string
+}
+export const MAX_LETTERS = 30
+const KEEP_DAYS = 35
 
 export type MissedArea = 'think' | 'hangul'
 export interface Missed {
@@ -112,6 +138,11 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   wordDate: '',
   missed: [],
   challengeDays: [],
+  acts: [],
+  usage: {},
+  chores: {},
+  letters: [],
+  timers: {},
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -171,7 +202,33 @@ export function normalizeProgress(raw: unknown): Progress {
     wordDate: str(raw.wordDate) ? (raw.wordDate as string) : '',
     missed: arr<Missed>(raw.missed, isMissed).slice(-MAX_MISSED * 2),
     challengeDays: arr<string>(raw.challengeDays, str).slice(-MAX_GOAL_DAYS),
+    acts: arr<Act>(raw.acts, (a) => isObj(a) && str(a.d) && str(a.k) && typeof a.n === 'number' && typeof a.ok === 'number').slice(-1500),
+    usage: recentDays(numRecord(raw.usage)),
+    chores: recentDays(strListRecord(raw.chores)),
+    letters: arr<Letter>(
+      raw.letters,
+      (l) => isObj(l) && str(l.id) && typeof l.t === 'number' && str(l.to) && str(l.deco) && Array.isArray(l.lines) && l.lines.every(str),
+    ).slice(-MAX_LETTERS),
+    timers: recentDays(strListRecord(raw.timers)),
   }
+}
+
+const strListRecord = (x: unknown): Record<string, string[]> =>
+  isObj(x) ? Object.fromEntries(Object.entries(x).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).filter(str) as string[]])) : {}
+
+/** 날짜 키 기록은 최근 것만 남겨요 */
+export function recentDays<T>(rec: Record<string, T>): Record<string, T> {
+  const keys = Object.keys(rec).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-KEEP_DAYS)
+  return Object.fromEntries(keys.map((k) => [k, rec[k]]))
+}
+
+/** 오늘 한 놀이를 더해요 */
+export function addAct(acts: Act[], k: string, results: boolean[]): Act[] {
+  const d = dateKey()
+  const i = acts.findIndex((a) => a.d === d && a.k === k)
+  const ok = results.filter(Boolean).length
+  if (i < 0) return [...acts, { d, k, n: results.length, ok }].slice(-1500)
+  return acts.map((a, j) => (j === i ? { ...a, n: a.n + results.length, ok: a.ok + ok } : a))
 }
 
 /** 저장된 틀린 문제가 보기를 골라 푸는 문제 모양인지 */

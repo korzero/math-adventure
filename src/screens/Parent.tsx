@@ -6,6 +6,7 @@ import { HANGUL_KINDS } from '../hangul/questions'
 import { BOOKS } from '../hangul/books'
 import { BOOK_MAX_SECONDS, deleteBookClip, loadBookClips, pageKey, saveBookClip } from '../lib/bookVoice'
 import { THINK_KINDS } from '../think/questions'
+import { LettersSection, WeekReport } from './WeekReport'
 import { koreanVoices, onVoicesChanged, speak, voiceQuality } from '../lib/speech'
 import {
   cleanName,
@@ -82,8 +83,12 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
           </div>
         </section>
 
+        <WeekReport progress={progress} />
+
+        <LettersSection progress={progress} />
+
         <section className="p-card">
-          <h3>최근 7일</h3>
+          <h3>최근 7일 숫자 모험</h3>
           <div className="week">
             {s.days.map((d) => (
               <div key={d.date} className="week-col">

@@ -10,8 +10,8 @@ import { EIGHT_MAKERS, makeEightRound, type EightKind } from './eight'
 
 export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | SixKind | SevenKind | EightKind | CustomThink
 /** 보기 고르기가 아니라 따로 만든 화면으로 하는 생각 놀이 */
-export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice' | 'code' | 'versus' | 'tangram' | 'routine' | 'tictac'
-export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice', 'code', 'versus', 'tangram', 'routine', 'tictac']
+export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice' | 'code' | 'versus' | 'tangram' | 'routine' | 'tictac' | 'rhythm' | 'moves' | 'geo' | 'slide' | 'pipes' | 'market'
+export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice', 'code', 'versus', 'tangram', 'routine', 'tictac', 'rhythm', 'moves', 'geo', 'slide', 'pipes', 'market']
 
 /** 놀이터 묶음 */
 export type PlayGroup = 'play' | 'number' | 'shape' | 'life'
@@ -33,6 +33,7 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'pattern', emoji: '🧩', title: '규칙 찾기', desc: '다음에 올 것은?', say: '규칙 찾기! 다음에 무엇이 올지 찾아요.', group: 'number' },
   { kind: 'plane', emoji: '🔷', title: '평면 모양', desc: '네모·세모·동그라미', say: '평면 모양! 네모, 세모, 동그라미 모양을 찾아요.', group: 'shape' },
   { kind: 'blocks', emoji: '🧱', title: '쌓기나무 세기', desc: '가려진 것도 세요', say: '쌓기나무 세기! 쌓기나무가 모두 몇 개인지 세어 봐요.', group: 'shape' },
+  { kind: 'geo', emoji: '📍', title: '점판 모양 만들기', desc: '점을 이어 세모·네모', say: '점판 모양 만들기! 점을 이어서 세모와 네모를 만들어요.', group: 'shape' },
   { kind: 'tangram', emoji: '🔶', title: '모양 조각 맞추기', desc: '세모·네모로 그림', say: '모양 조각 맞추기! 세모와 네모 조각으로 그림을 완성해요.', group: 'shape' },
   { kind: 'solid', emoji: '📦', title: '입체 모양', desc: '상자·둥근기둥·공', say: '입체 모양! 상자 모양, 둥근기둥 모양, 공 모양을 찾아요.', group: 'shape' },
   { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.', group: 'shape' },
@@ -40,6 +41,7 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'position', emoji: '🧭', title: '어디에 있을까?', desc: '위·아래·왼쪽·오른쪽', say: '어디에 있을까? 위, 아래, 왼쪽, 오른쪽을 알아봐요.', group: 'shape' },
   { kind: 'sort', emoji: '🧺', title: '분류하기', desc: '나누고 세어요', say: '분류하기! 같은 것끼리 모으고 세어 봐요.', group: 'shape' },
   { kind: 'clock', emoji: '⏰', title: '시계 보기', desc: '몇 시일까?', say: '시계 보기! 시계가 몇 시를 가리키는지 맞혀요.', group: 'life' },
+  { kind: 'market', emoji: '🏪', title: '가게 놀이', desc: '동전 내고 거스름돈', say: '가게 놀이! 동전을 내고 물건을 사요. 거스름돈도 알아봐요.', group: 'life' },
   { kind: 'money', emoji: '🪙', title: '돈 세기', desc: '동전으로 사요', say: '돈 세기! 동전을 세어서 얼마인지 맞혀요.', group: 'life' },
   { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.', group: 'life' },
   { kind: 'season', emoji: '🍁', title: '계절과 달', desc: '봄·여름·가을·겨울', say: '계절과 달! 계절 순서와 달 순서를 알아봐요.', group: 'life' },
@@ -53,6 +55,10 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'tictac', emoji: '⭕', title: '삼목 놀이', desc: '셋을 먼저 이어요', say: '삼목 놀이! 부엉이와 번갈아 놓아서 세 개를 먼저 이으면 이겨요.', group: 'play' },
   { kind: 'logic', emoji: '🧐', title: '누구일까?', desc: '단서 두 개로 찾기', say: '누구일까? 단서 두 개를 잘 듣고 맞는 친구를 찾아요.', group: 'play' },
   { kind: 'colormix', emoji: '🎨', title: '색 섞기', desc: '빨강 + 노랑 = ?', say: '색 섞기! 물감 두 가지를 섞으면 무슨 색이 될까요?', group: 'play' },
+  { kind: 'rhythm', emoji: '🥁', title: '리듬 따라 하기', desc: '쿵 짝 쿵쿵', say: '리듬 따라 하기! 동물 친구가 북을 치면 똑같이 따라 쳐요.', group: 'play' },
+  { kind: 'moves', emoji: '🤸', title: '따라 해 봐요', desc: '몸으로 따라 하기', say: '따라 해 봐요! 토끼처럼, 펭귄처럼 몸으로 따라 해요.', group: 'play' },
+  { kind: 'slide', emoji: '🧩', title: '밀기 퍼즐', desc: '조각을 밀어 맞춰요', say: '밀기 퍼즐! 조각을 밀어서 그림을 맞춰요.', group: 'play' },
+  { kind: 'pipes', emoji: '🚰', title: '길 잇기', desc: '물이 꽃까지', say: '길 잇기! 관을 돌려서 물이 꽃까지 가게 해요.', group: 'play' },
   { kind: 'code', emoji: '🤖', title: '코딩 길 찾기', desc: '화살표로 로봇을', say: '코딩 길 찾기! 화살표 카드를 놓아서 로봇을 별까지 데려가요.', group: 'play' },
   { kind: 'versus', emoji: '⚔️', title: '보호자와 대결', desc: '누가 먼저 맞힐까', say: '보호자와 대결! 엄마 아빠와 누가 먼저 맞히나 겨뤄요.', group: 'play' },
   { kind: 'diff', emoji: '🔍', title: '틀린 그림 찾기', desc: '다른 곳은 어디?', say: '틀린 그림 찾기! 두 그림에서 다른 곳을 찾아요.', group: 'play' },

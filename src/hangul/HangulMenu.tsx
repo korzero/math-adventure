@@ -43,8 +43,9 @@ export function HangulMenu({ stars, newWord, onBack, onPick, onWord, reviewCount
           </button>
         )}
         {[
-          { label: '🌱 처음 해요', list: HANGUL_KINDS.filter((k) => k.easy) },
-          { label: '🌳 더 해 봐요', list: HANGUL_KINDS.filter((k) => !k.easy) },
+          { label: '🌱 처음 해요', list: HANGUL_KINDS.filter((k) => k.easy && !k.abc) },
+          { label: '🌳 더 해 봐요', list: HANGUL_KINDS.filter((k) => !k.easy && !k.abc) },
+          { label: '🔤 ABC 영어', list: HANGUL_KINDS.filter((k) => k.abc) },
         ].map((sec) => (
           <section key={sec.label}>
             <h3 className="hangul-sec-title">{sec.label}</h3>

@@ -4,9 +4,12 @@ import { pick, shuffle } from './game/questions'
 import { allReviewFacts, isMastered, levelName, recommendedLevel, reviewFacts } from './game/stats'
 import {
   addKindStat,
+  addAct,
   addMissed,
+  recentDays,
   bestKey,
   removeMissed,
+  MAX_LETTERS,
   type MissedArea,
   dateKey,
   emptyProgress,
@@ -38,6 +41,18 @@ import { Notice } from './components/Notice'
 import { CodePath } from './think/CodePath'
 import { Versus } from './think/Versus'
 import { Tangram } from './think/Tangram'
+import { Rhythm } from './think/Rhythm'
+import { Moves } from './think/Moves'
+import { Geoboard } from './think/Geoboard'
+import { Sliding } from './think/Sliding'
+import { Pipes } from './think/Pipes'
+import { Market } from './think/Market'
+import { House, type HouseSub } from './house/House'
+import { Timer } from './house/Timer'
+import { Chores } from './house/Chores'
+import { Diary } from './house/Diary'
+import { LetterWriter } from './house/Letter'
+import { Bedtime } from './house/Bedtime'
 import { TicTac } from './think/TicTac'
 import { routineRound } from './think/seven'
 import { challengeRound } from './game/challenge'
@@ -56,7 +71,7 @@ import { Dots } from './little/Dots'
 import { HangulMenu } from './hangul/HangulMenu'
 import { ChoiceGame } from './components/ChoiceGame'
 import { HANGUL_KINDS, makeHangulRound, type HangulKind } from './hangul/questions'
-import { hangulTraceItems } from './hangul/write'
+import { abcTraceItems, hangulTraceItems } from './hangul/write'
 import { WordOfDay } from './hangul/WordOfDay'
 import { Dictation } from './hangul/Dictation'
 import { StoryOrder } from './hangul/StoryOrder'
@@ -114,6 +129,7 @@ type Screen =
   | { name: 'little-done'; kind: LittleKind; trophy: boolean }
   | { name: 'review-choice'; area: MissedArea; round: number }
   | { name: 'challenge'; round: number }
+  | { name: 'house'; sub?: HouseSub }
 
 interface Finish {
   world: World
@@ -147,7 +163,8 @@ export default function App() {
       if (document.visibilityState !== 'visible') return
       setProgress((p) => {
         const d = todayDaily(p)
-        return { ...p, daily: { ...d, seconds: d.seconds + TICK } }
+        const day = dateKey()
+        return { ...p, daily: { ...d, seconds: d.seconds + TICK }, usage: recentDays({ ...p.usage, [day]: (p.usage[day] ?? 0) + TICK }) }
       })
     }, TICK * 1000)
     return () => clearInterval(id)
@@ -194,8 +211,26 @@ export default function App() {
       ? { ...p.best, [bestKey(world.id, level.id)]: Math.max(p.best[bestKey(world.id, level.id)] ?? 0, earned) }
       : p.best
 
+    // 주간 보고에 쓸 오늘 한 놀이
+    const act =
+      screen.name === 'game'
+        ? `math:${screen.world.id}-${screen.level.id}`
+        : screen.name === 'review'
+          ? 'math:review'
+          : screen.name === 'mini'
+            ? `think:${screen.kind}`
+            : screen.name === 'hangul-game'
+              ? `hangul:${screen.kind}`
+              : screen.name === 'review-choice'
+                ? `review:${screen.area}`
+                : screen.name === 'challenge'
+                  ? 'challenge:today'
+                  : `etc:${screen.name}`
+    const resultList = results ?? attempts.map((a) => a.ok)
+
     const next: Progress = {
       ...p,
+      acts: addAct(p.acts, act, resultList),
       stars: p.stars + earned + bonus,
       stickers: sticker ? [...p.stickers, sticker.id] : p.stickers,
       best,
@@ -256,6 +291,7 @@ export default function App() {
           onLittle={() => setScreen({ name: 'little' })}
           onHangul={() => setScreen({ name: 'hangul' })}
           onChallenge={() => go({ name: 'challenge', round: Date.now() })}
+          onHouse={() => setScreen({ name: 'house' })}
         />
       )
     case 'worlds':
@@ -391,6 +427,12 @@ export default function App() {
       if (think.kind === 'code') return <CodePath key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'versus') return <Versus key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'tangram') return <Tangram key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'rhythm') return <Rhythm key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'moves') return <Moves key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'geo') return <Geoboard key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'slide') return <Sliding key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'pipes') return <Pipes key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'market') return <Market key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'tictac') return <TicTac key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'routine')
         return (
@@ -493,6 +535,16 @@ export default function App() {
           <Trace
             key={screen.round}
             make={() => hangulTraceItems(progress.traced)}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onGlyph={traceOne}
+            onFinish={(done, total) => finishHangul(Array.from({ length: total }, (_, i) => i < done.length))}
+          />
+        )
+      if (kind === 'abcwrite')
+        return (
+          <Trace
+            key={screen.round}
+            make={() => abcTraceItems(progress.traced)}
             onBack={() => setScreen({ name: 'hangul' })}
             onGlyph={traceOne}
             onFinish={(done, total) => finishHangul(Array.from({ length: total }, (_, i) => i < done.length))}
@@ -655,6 +707,53 @@ export default function App() {
               back: { name: 'home' },
             })
           }}
+        />
+      )
+    }
+    case 'house': {
+      const today = dateKey()
+      const toHouse = () => setScreen({ name: 'house' })
+      const giveStar = (patch: (p: Progress) => Progress) => setProgress((p) => ({ ...patch(p), stars: p.stars + 1 }))
+      if (screen.sub === 'timer')
+        return (
+          <Timer
+            doneToday={progress.timers[today] ?? []}
+            onBack={toHouse}
+            onDone={(id) => {
+              // 종류마다 하루 한 번 별
+              const first = !(progress.timers[today] ?? []).includes(id)
+              const patch = (p: Progress) => ({ ...p, timers: recentDays({ ...p.timers, [today]: [...(p.timers[today] ?? []), id] }) })
+              if (first) giveStar(patch)
+              else setProgress(patch)
+            }}
+          />
+        )
+      if (screen.sub === 'chores')
+        return (
+          <Chores
+            chores={progress.chores}
+            onBack={toHouse}
+            onGive={(id) => giveStar((p) => ({ ...p, chores: recentDays({ ...p.chores, [today]: [...new Set([...(p.chores[today] ?? []), id])] }) }))}
+          />
+        )
+      if (screen.sub === 'diary') return <Diary onBack={toHouse} onSaved={() => setProgress((p) => ({ ...p, acts: addAct(p.acts, 'house:diary', [true]) }))} />
+      if (screen.sub === 'letter')
+        return (
+          <LetterWriter
+            letters={progress.letters}
+            onBack={toHouse}
+            onSend={(l) => setProgress((p) => ({ ...p, letters: [...p.letters, l].slice(-MAX_LETTERS), acts: addAct(p.acts, 'house:letter', [true]) }))}
+          />
+        )
+      if (screen.sub === 'bedtime') return <Bedtime onBack={toHouse} />
+      const timersToday = progress.timers[today]?.length ?? 0
+      const choresToday = progress.chores[today]?.length ?? 0
+      return (
+        <House
+          stars={progress.stars}
+          badges={{ timer: timersToday ? `✅ ${timersToday}` : undefined, chores: choresToday ? `⭐ ${choresToday}` : undefined }}
+          onBack={() => setScreen({ name: 'home' })}
+          onPick={(sub) => setScreen({ name: 'house', sub })}
         />
       )
     }

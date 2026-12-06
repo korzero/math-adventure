@@ -127,7 +127,8 @@ function ColorPage({ pic, onBack, onSave }: { pic: Picture; onBack: () => void; 
 const DRAW_W = 800
 const DRAW_H = 560
 
-function DrawPage({ onBack, onSave }: { onBack: () => void; onSave: (img: string) => void }) {
+/** 마음대로 그리기 (그림일기에서도 써요) */
+export function DrawPage({ onBack, onSave, title = '✍️ 마음대로 그리기', done = '✅ 다 했어요' }: { onBack: () => void; onSave: (img: string) => void; title?: string; done?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const last = useRef<{ x: number; y: number } | null>(null)
   const [color, setColor] = useState(PALETTE[4].color)
@@ -162,7 +163,7 @@ function DrawPage({ onBack, onSave }: { onBack: () => void; onSave: (img: string
   return (
     <div className="screen little-play drawing">
       <TopBar onBack={onBack}>
-        <h2 className="screen-title">✍️ 마음대로 그리기</h2>
+        <h2 className="screen-title">{title}</h2>
       </TopBar>
       <canvas
         ref={canvas}
@@ -219,7 +220,7 @@ function DrawPage({ onBack, onSave }: { onBack: () => void; onSave: (img: string
             onSave(small.toDataURL('image/jpeg', 0.7))
           }}
         >
-          ✅ 다 했어요
+          {done}
         </button>
       </div>
     </div>

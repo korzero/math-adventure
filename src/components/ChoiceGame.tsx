@@ -5,7 +5,7 @@ import { ieyo } from '../game/korean'
 import { cheer } from '../game/phrases'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
-import { speak, stopSpeaking } from '../lib/speech'
+import { speak, speakEn, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { BlockStack, DiceFaces, Equations, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
 
@@ -25,6 +25,9 @@ interface Props {
 }
 
 /** 보기를 골라 푸는 놀이 화면 (한글 놀이, 생각 놀이) */
+/** 문제 읽기: 영어 낱말이 있으면 영어로 먼저 */
+const ask = (q: ChoiceQuestion) => (q.sayEn ? speakEn(q.sayEn, q.say) : speak(q.say))
+
 export function ChoiceGame({ make, icon, className, voicePraise, onBack, onFinish }: Props) {
   const [questions] = useState(make)
   const [idx, setIdx] = useState(0)
@@ -72,7 +75,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
-    const id = window.setTimeout(() => speak(q.say), 350)
+    const id = window.setTimeout(() => ask(q), 350)
     return () => {
       clearTimeout(id)
       clearTimeout(timer.current)
@@ -86,7 +89,8 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
       sfx.correct()
       confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } })
       const clip = voicePraise ? maybePraiseClip() : null
-      if (clip) void playClip(clip).then(() => speak(q.reveal.say))
+      if (q.revealEn) speakEn(q.revealEn, `${cheer()} ${q.reveal.say}`)
+      else if (clip) void playClip(clip).then(() => speak(q.reveal.say))
       else speak(`${cheer()} ${q.reveal.say}`)
     } else {
       setWrong([...wrong, c.id])
@@ -110,7 +114,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           aria-label="다시 듣기"
           onClick={() => {
             sfx.tap()
-            speak(q.say)
+            ask(q)
           }}
         >
           🔊
@@ -119,7 +123,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
 
       <div className="scene h-scene">
         {s.listen && !solved && (
-          <button className="h-listen" onClick={() => speak(q.say)} aria-label="다시 듣기">
+          <button className="h-listen" onClick={() => ask(q)} aria-label="다시 듣기">
             🔊
           </button>
         )}

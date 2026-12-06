@@ -55,6 +55,9 @@ export interface ChoiceQuestion {
   reveal: { emoji?: string; text?: string; say: string }
   /** 'stack': 긴 문장 보기를 위아래로 쌓아요 */
   layout?: 'stack'
+  /** 영어로 먼저 읽어 줄 말 (알파벳 놀이). 있으면 이것을 영어 목소리로 읽고 say를 이어서 읽어요 */
+  sayEn?: string
+  revealEn?: string
 }
 
 /** 길이 재기 단위: size는 작은 칸 몇 개 길이인지 */

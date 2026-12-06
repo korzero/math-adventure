@@ -41,8 +41,11 @@ export function onVoicesChanged(cb: () => void): () => void {
 
 if (synth) synth.addEventListener?.('voiceschanged', pickVoice)
 
-export function speak(text: string, rate = 0.95, with_?: SpeechSynthesisVoice | null) {
-  if (!synth) return
+export function speak(text: string, rate = 0.95, with_?: SpeechSynthesisVoice | null, onEnd?: () => void) {
+  if (!synth) {
+    onEnd?.()
+    return
+  }
   if (preferred && !voice) pickVoice()
   synth.cancel()
   const u = new SpeechSynthesisUtterance(text)
@@ -52,7 +55,37 @@ export function speak(text: string, rate = 0.95, with_?: SpeechSynthesisVoice | 
   u.rate = rate * rateScale
   // 음높이를 많이 올리면 기계음처럼 들려서 살짝만
   u.pitch = 1.05
+  if (onEnd) u.onend = () => onEnd()
   synth.speak(u)
+}
+
+/** 다 읽으면 onEnd를 불러요 (잠자리 그림책의 저절로 넘기기) */
+export const speakThen = (text: string, onEnd: () => void, rate = 0.9) => speak(text, rate, undefined, onEnd)
+
+/** 영어 목소리 (알파벳 놀이). 기기에 영어 목소리가 없으면 기본 목소리로 */
+function englishVoice(): SpeechSynthesisVoice | null {
+  const list = synth ? synth.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('en')) : []
+  return list.find((v) => /en-us/i.test(v.lang.replace('_', '-')) && voiceQuality(v)) ?? list.find((v) => /en-us/i.test(v.lang.replace('_', '-'))) ?? list[0] ?? null
+}
+
+/** 영어 한마디를 읽고, 이어서 한국어 설명을 읽어요 */
+export function speakEn(en: string, then?: string) {
+  if (!synth) return
+  synth.cancel()
+  const u = new SpeechSynthesisUtterance(en)
+  u.lang = 'en-US'
+  const v = englishVoice()
+  if (v) u.voice = v
+  u.rate = 0.8 * rateScale
+  synth.speak(u)
+  if (then) {
+    const k = new SpeechSynthesisUtterance(then)
+    k.lang = 'ko-KR'
+    if (voice) k.voice = voice
+    k.rate = 0.95 * rateScale
+    k.pitch = 1.05
+    synth.speak(k)
+  }
 }
 
 export function stopSpeaking() {

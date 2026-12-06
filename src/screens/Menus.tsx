@@ -18,6 +18,7 @@ export function Home({
   onLittle,
   onHangul,
   onChallenge,
+  onHouse,
 }: {
   progress: Progress
   onStart: () => void
@@ -27,6 +28,7 @@ export function Home({
   onLittle: () => void
   onHangul: () => void
   onChallenge: () => void
+  onHouse: () => void
 }) {
   const [gate, setGate] = useState(false)
   const goal = progress.settings.dailyGoal
@@ -109,6 +111,17 @@ export function Home({
           }}
         >
           🧸 꼬마 놀이방
+        </button>
+        <button
+          className="big-btn secondary half house-btn"
+          onClick={() => {
+            unlockAudio()
+            sfx.tap()
+            speak('우리 집')
+            onHouse()
+          }}
+        >
+          🏡 우리 집
         </button>
       </div>
       <button className="parent-link" onClick={() => setGate(true)}>

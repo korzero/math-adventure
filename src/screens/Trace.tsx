@@ -11,8 +11,8 @@ const GRID = 160 // 채점용 해상도
 
 type Pt = [number, number]
 
-/** 숫자는 크게, 한글은 네모 칸을 꽉 채우니 조금 작게 */
-const glyphScale = (g: string) => (/^[0-9]$/.test(g) ? 0.86 : 0.74)
+/** 숫자·알파벳은 크게, 한글은 네모 칸을 꽉 채우니 조금 작게 */
+const glyphScale = (g: string) => (/^[0-9A-Za-z]$/.test(g) ? 0.86 : 0.74)
 
 function drawGlyph(ctx: CanvasRenderingContext2D, g: string, size: number) {
   ctx.font = `800 ${size * glyphScale(g)}px ${FONT}`

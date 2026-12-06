@@ -1,5 +1,6 @@
 import { eulReul, hasBatchim, iGa as iGaW } from '../game/korean'
 import { riddleRound } from './fun'
+import { makeAbcRound, type AbcKind } from './abc'
 import { pick, shuffle } from '../game/questions'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
@@ -26,9 +27,9 @@ import { makePlusHangulRound, PLUS_HANGUL_MAKERS, type PlusHangulKind } from './
 
 export type HangulKind =
   | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
-  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book' | 'riddle' | 'myname' | PlusHangulKind
+  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book' | 'riddle' | 'myname' | PlusHangulKind | AbcKind | 'abcwrite'
 
-export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
+export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean; abc?: boolean }[] = [
   { kind: 'myname', emoji: '📛', title: '내 이름 쓰기', desc: '내 이름 따라 쓰기', say: '내 이름 쓰기! 내 이름을 따라 써 봐요.', easy: true },
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
   { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
@@ -61,6 +62,11 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'liaison', emoji: '🔀', title: '소리와 글자', desc: '[으막] → 음악', say: '소리와 글자! 소리 나는 것과 쓰는 것이 다른 낱말을 바르게 골라요.' },
   { kind: 'listenstory', emoji: '📻', title: '이야기 듣기', desc: '듣고 답해요', say: '이야기 듣기! 짧은 이야기를 잘 듣고 물음에 답해요.' },
   { kind: 'manners', emoji: '💬', title: '고운 말', desc: '고마워·미안해', say: '고운 말! 이럴 때는 뭐라고 말하면 좋을지 골라요.' },
+  { kind: 'abccase', emoji: '🔠', title: 'ABC 짝 찾기', desc: '큰 글자 A ↔ 작은 글자 a', say: '에이 비 씨 짝 찾기! 큰 글자와 작은 글자 짝을 찾아요.', abc: true },
+  { kind: 'abcsound', emoji: '🍎', title: '첫 글자 ABC', desc: 'Apple → A', say: '첫 글자 에이 비 씨! 영어 낱말의 첫 글자를 찾아요.', abc: true },
+  { kind: 'abclisten', emoji: '👂', title: '듣고 찾기 ABC', desc: '듣고 글자 고르기', say: '듣고 찾기! 영어 소리를 듣고 알파벳을 찾아요.', abc: true },
+  { kind: 'abcorder', emoji: '🎵', title: '알파벳 순서', desc: 'A B ? D', say: '알파벳 순서! 빈칸에 들어갈 글자를 찾아요.', abc: true },
+  { kind: 'abcwrite', emoji: '✏️', title: 'ABC 따라 쓰기', desc: 'A a 따라 쓰기', say: '에이 비 씨 따라 쓰기! 손가락으로 알파벳을 써요.', abc: true },
 ]
 
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
@@ -387,6 +393,7 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
   if (kind === 'liaison' || kind === 'punct' || kind === 'manners' || kind === 'listenstory') return makeExtraHangulRound(kind, count)
   if (kind === 'riddle') return riddleRound(count)
+  if (kind.startsWith('abc')) return makeAbcRound(kind as AbcKind, count)
   if (kind in PLUS_HANGUL_MAKERS) return makePlusHangulRound(kind as PlusHangulKind, count)
   if (kind === 'double') {
     // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로
@@ -469,4 +476,4 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
 }
 
 /** 보기를 골라 푸는 놀이가 아닌 것 (따라 쓰기·받아쓰기·카드 놓기·그림책) */
-export const CUSTOM_HANGUL: HangulKind[] = ['write', 'dictation', 'arrange', 'story', 'book', 'myname']
+export const CUSTOM_HANGUL: HangulKind[] = ['write', 'dictation', 'arrange', 'story', 'book', 'myname', 'abcwrite']

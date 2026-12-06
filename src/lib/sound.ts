@@ -34,6 +34,12 @@ export const sfx = {
   /** 순서 기억하기의 버튼 소리 */
   note: (freq: number) => tone(freq, 0, 0.45, 'triangle', 0.2),
   whoosh: () => tone(900, 0, 0.4, 'sawtooth', 0.04, 200),
+  /** 북 소리 (리듬 따라 하기) */
+  drum: () => tone(160, 0, 0.22, 'sine', 0.4, 55),
+  /** 짝 (리듬의 짧은 소리) */
+  clap: () => tone(1400, 0, 0.06, 'square', 0.06, 700),
+  /** 째깍 (타이머) */
+  tick: () => tone(1200, 0, 0.04, 'triangle', 0.05),
   fanfare: () =>
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, i === 5 ? 0.6 : 0.2, 'square', 0.08)),
 }
