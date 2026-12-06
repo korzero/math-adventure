@@ -81,7 +81,7 @@ const fixTen = (f: Fact): Fact => (f.op === 'ten' ? { op: 'ten', a: f.a, b: 10 }
 export const factKey = (f: Fact) => `${f.op}:${f.a},${f.b}${f.c !== undefined ? `,${f.c}` : ''}`
 
 /** 정답 근처의 보기 3개. 크기 비교는 왼쪽·오른쪽 두 수 그대로. */
-export function makeChoices(answer: number, lo = 1, hi = 10): number[] {
+function makeChoices(answer: number, lo = 1, hi = 10): number[] {
   const near = [-2, -1, 1, 2].map((d) => answer + d).filter((x) => x >= lo && x <= hi)
   return [answer, ...shuffle(near).slice(0, 2)].sort((x, y) => x - y)
 }

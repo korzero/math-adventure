@@ -18,7 +18,7 @@ const THINK_POOL = THINK_KINDS.filter((k) => !(CUSTOM_THINK as string[]).include
 const HANGUL_POOL = HANGUL_KINDS.filter((k) => !CUSTOM_HANGUL.includes(k.kind))
 
 /** 오늘 나올 놀이 다섯: 생각 놀이 셋, 한글 놀이 둘 (차례는 섞어서) */
-export function challengeKinds(date: string, size: number) {
+function challengeKinds(date: string, size: number) {
   const rnd = seeded(date)
   const take = <T,>(list: T[], n: number) => {
     const pool = [...list]

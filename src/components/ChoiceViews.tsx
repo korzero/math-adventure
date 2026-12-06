@@ -1,5 +1,6 @@
-// 보기 고르기 놀이의 그림들: 100판, 짝짓기, 평면 모양, 식, 묶음, 길이 재기, 이야기, 문장 부호
-import type { ChoiceQuestion, ShapeId } from '../game/choice'
+// 보기 고르기 놀이의 그림들: 100판, 짝짓기, 평면 모양, 식, 묶음, 길이 재기, 이야기, 문장 부호, 나누기, 들이, 지도
+import type { CSSProperties } from 'react'
+import type { ChoiceQuestion, CupItem, FracPic, ShapeId } from '../game/choice'
 import { SHAPE_ART } from '../think/shapeArt'
 
 type Show = ChoiceQuestion['show']
@@ -88,7 +89,7 @@ export function Equations({ rows, answer, solved }: { rows: string[][]; answer: 
                 {solved ? answer : '?'}
               </span>
             ) : (
-              <span key={k} className={['+', '−', '='].includes(p) ? 'eq-op' : 'eq-num'}>
+              <span key={k} className={['+', '−', '=', '×'].includes(p) ? 'eq-op' : 'eq-num'}>
                 {p}
               </span>
             ),
@@ -287,6 +288,106 @@ export function Seesaw({ left, right, emoji, answer, solved }: { left: number[];
         <div className="ss-side">{pile(right)}</div>
       </div>
       <div className="ss-base" />
+    </div>
+  )
+}
+
+/** 나눈 피자(동그라미)·초콜릿(막대): 조각 크기 비율대로 나누고, 색칠한 조각은 진하게 */
+const FRAC_FILL = { pie: ['#ffe08a', '#ff7a59'], bar: ['#ecc8a2', '#8d5a3b'] }
+const FRAC_STROKE = { stroke: '#3b2a52', strokeWidth: 3, strokeLinejoin: 'round' as const }
+
+export function FracPicture({ shape, parts, shade = [], big = false }: FracPic & { big?: boolean }) {
+  const total = parts.reduce((a, b) => a + b, 0)
+  const [base, on] = FRAC_FILL[shape]
+  // 조각마다 시작 위치 (앞 조각들의 합)
+  const starts = parts.map((_, i) => parts.slice(0, i).reduce((a, b) => a + b, 0) / total)
+  const fill = (i: number) => (shade.includes(i) ? on : base)
+  if (shape === 'bar') {
+    const W = 188
+    return (
+      <svg viewBox="0 0 200 110" className={`frac-pic bar${big ? ' big' : ''}`} aria-hidden>
+        {parts.map((p, i) => (
+          <rect key={i} x={6 + W * starts[i]} y={8} width={(W * p) / total} height={94} rx={4} fill={fill(i)} {...FRAC_STROKE} />
+        ))}
+      </svg>
+    )
+  }
+  const c = 60
+  const R = 50
+  const pt = (t: number) => `${c + R * Math.cos(2 * Math.PI * t - Math.PI / 2)},${c + R * Math.sin(2 * Math.PI * t - Math.PI / 2)}`
+  return (
+    <svg viewBox="0 0 120 120" className={`frac-pic pie${big ? ' big' : ''}`} aria-hidden>
+      {parts.length === 1 ? (
+        <circle cx={c} cy={c} r={R} fill={fill(0)} {...FRAC_STROKE} />
+      ) : (
+        parts.map((p, i) => (
+          <path key={i} d={`M${c},${c} L${pt(starts[i])} A${R},${R} 0 ${p / total > 0.5 ? 1 : 0} 1 ${pt(starts[i] + p / total)} Z`} fill={fill(i)} {...FRAC_STROKE} />
+        ))
+      )}
+      {/* 피자 테두리 */}
+      <circle cx={c} cy={c} r={R} fill="none" stroke="#d98b3a" strokeWidth={6} />
+    </svg>
+  )
+}
+
+/** 그릇과 물: 물을 컵만큼 칸으로 나누고, 맞히면 칸마다 수가 붙어요 */
+export function Cups({ items, unit, legend, answer, solved }: { items: CupItem[]; unit: string; legend?: boolean; answer: string; solved: boolean }) {
+  return (
+    <div className="cups">
+      {items.map((it) => (
+        <div key={it.label} className={`cup-col${solved && it.label === answer ? ' mark' : ''}`}>
+          <div className="cup" style={{ width: `calc(var(--cu) * ${it.w})`, height: `calc(var(--cu) * ${it.h})` }}>
+            <div className="cup-water" style={{ height: `${it.level * 100}%` }}>
+              {Array.from({ length: it.bands ?? 0 }, (_, i) => (
+                <span key={i} className="cup-band">
+                  {solved ? i + 1 : ''}
+                </span>
+              ))}
+            </div>
+          </div>
+          {it.cups !== undefined && (
+            <span className="cup-count" aria-label={`컵 ${it.cups}번`}>
+              {Array.from({ length: it.cups }, (_, k) => (
+                <i key={k}>{unit}</i>
+              ))}
+            </span>
+          )}
+          {it.label && <b className="cup-label">{it.label}</b>}
+        </div>
+      ))}
+      {legend && <span className="cup-legend">{unit} 한 컵 = 한 칸</span>}
+    </div>
+  )
+}
+
+/** 동네 지도: 🧒에서 출발. 맞히면 지나간 칸에 발자국이 차례로 찍혀요 */
+export function Town({ cols, cells, me, goal, path, solved }: NonNullable<Show['town']> & { solved: boolean }) {
+  return (
+    <div className="town" style={{ '--cols': cols } as CSSProperties} role="img" aria-label="우리 동네 지도">
+      {cells.map((p, i) => {
+        const step = solved ? path.indexOf(i) : -1
+        return (
+          <span
+            key={i}
+            className={`town-cell${p ? ' place' : ''}${i === me ? ' me' : ''}${step >= 0 && i !== goal ? ' step' : ''}${solved && i === goal ? ' goal' : ''}`}
+            style={step >= 0 ? ({ '--d': `${step * 0.3}s` } as CSSProperties) : undefined}
+          >
+            {i === me ? (
+              <>
+                <span className="tc-e">🧒</span>
+                <small>나</small>
+              </>
+            ) : (
+              p && (
+                <>
+                  <span className="tc-e">{p.emoji}</span>
+                  <small>{p.name}</small>
+                </>
+              )
+            )}
+          </span>
+        )
+      })}
     </div>
   )
 }

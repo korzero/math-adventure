@@ -7,11 +7,11 @@ import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
 import { speak, speakEn, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
-import { BlockStack, DiceFaces, Equations, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
+import { BlockStack, Cups, DiceFaces, Equations, FracPicture, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture, Town } from './ChoiceViews'
 
 /** 그림 옆에 문장을 보여 주는 놀이 (그림은 작게, 글은 문장 크기로) */
-const SMALL_EMOJI = new Set(['feel', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor'])
-const SENTENCE = new Set(['feel', 'manners', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor'])
+const SMALL_EMOJI = new Set(['feel', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather'])
+const SENTENCE = new Set(['feel', 'manners', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather'])
 
 interface Props {
   /** 한 판의 문제를 만드는 함수 (처음 한 번만 부릅니다) */
@@ -142,6 +142,9 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         {s.dice && <DiceFaces dice={s.dice} />}
         {s.seesaw && <Seesaw {...s.seesaw} answer={Number(q.answer)} solved={solved} />}
         {s.hands && <Hands hands={s.hands} dashed={!!s.handsMax} solved={solved} />}
+        {s.frac && <FracPicture {...s.frac} big />}
+        {s.cups && <Cups {...s.cups} answer={q.answer} solved={solved} />}
+        {s.town && <Town {...s.town} solved={solved} />}
         {s.clock && <Clock h={s.clock.h} m={s.clock.m} />}
         {s.coins && (
           <div className="coins">
@@ -245,12 +248,14 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           q.choices.map((c) => (
             <button
               key={c.id}
-              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && (c.text.length > 1 || c.emoji) && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || ((q.kind === 'feel' || q.kind === 'safety') && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
+              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && (c.text.length > 1 || c.emoji) && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || ((q.kind === 'feel' || q.kind === 'safety') && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${c.frac ? ' frac' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
               disabled={wrong.includes(c.id)}
               aria-label={c.name}
               onClick={() => choose(c)}
             >
-              {c.shape ? (
+              {c.frac ? (
+                <FracPicture {...c.frac} />
+              ) : c.shape ? (
                 <span className="h-both">
                   <ShapeIcon s={c.shape} />
                   <small>{c.text}</small>
@@ -342,7 +347,7 @@ function Blocks({ tens, ones }: { tens: number; ones: number }) {
 }
 
 /** 바늘 시계 (m은 0 또는 30) */
-export function Clock({ h, m }: { h: number; m: number }) {
+function Clock({ h, m }: { h: number; m: number }) {
   const hourDeg = ((h % 12) + m / 60) * 30
   const minDeg = m * 6
   return (

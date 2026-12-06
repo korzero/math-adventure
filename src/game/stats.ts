@@ -2,7 +2,7 @@ import { LEARNING_PATH, levelById } from './data'
 import { answerOf, factKey, factText, type Fact } from './questions'
 import { dateKey, shiftDate, type Attempt } from '../lib/storage'
 
-export const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean }[] = [
+const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean }[] = [
   { id: 'match', label: '같은 수 고르기', test: (x) => x.op === 'match' },
   { id: 'compare', label: '크기 비교', test: (x) => x.op === 'compare' || x.op === 'fewer' },
   { id: 'sequence', label: '수 순서', test: (x) => x.op === 'sequence' || x.op === 'countdown' },
@@ -118,8 +118,8 @@ export function allReviewFacts(log: Attempt[]): ReviewFact[] {
 
 // ---------- 난이도 추천 ----------
 
-export const MASTERY_COUNT = 10
-export const MASTERY_RATE = 0.8
+const MASTERY_COUNT = 10
+const MASTERY_RATE = 0.8
 
 /** 최근 10문제 중 8문제 이상을 한 번에 맞히면 '완성' */
 export function isMastered(log: Attempt[], levelId: number): boolean {

@@ -56,15 +56,15 @@ export function TicTac({ onBack, onFinish }: Props) {
   const [line, setLine] = useState<number[] | null>(null)
   const [results, setResults] = useState<boolean[]>([])
   const [score, setScore] = useState({ kid: 0, owl: 0 })
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState('내 차례! 빈칸을 눌러요')
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms))
   const call = getChildName() ? `${callName()}, ` : ''
 
   useEffect(() => {
     const list = timers.current
-    const id = window.setTimeout(() => speak(`삼목 놀이! 강아지하고 부엉이가 번갈아 놓아요. 가로, 세로, 대각선으로 세 개를 먼저 이으면 이겨요. ${call}먼저 놓아 볼까?`), 300)
-    setMsg('내 차례! 빈칸을 눌러요')
+    const who = getChildName() ? `${callName()}, ` : ''
+    const id = window.setTimeout(() => speak(`삼목 놀이! 강아지하고 부엉이가 번갈아 놓아요. 가로, 세로, 대각선으로 세 개를 먼저 이으면 이겨요. ${who}먼저 놓아 볼까?`), 300)
     return () => {
       clearTimeout(id)
       list.forEach(clearTimeout)

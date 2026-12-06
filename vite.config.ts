@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: '숫자 모험',
         short_name: '숫자 모험',
-        description: '동물, 공룡, 자동차와 함께하는 더하기 빼기 놀이',
+        description: '수 놀이, 한글 놀이, 생각 놀이, 생활 놀이를 함께하는 6살 놀이 앱',
         lang: 'ko',
         display: 'fullscreen',
         orientation: 'landscape',

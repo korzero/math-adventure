@@ -131,7 +131,7 @@ export const makeSevenRound = (kind: SevenKind, count: number) => unique(count, 
 
 // ---------- 생활 순서 (이야기 순서 화면을 그대로 써요) ----------
 
-export const ROUTINES: Story[] = [
+const ROUTINES: Story[] = [
   { title: '손 씻기', intro: '손 씻기! 손을 씻는 차례대로 그림을 놓아요.', steps: [
     { emoji: '🚰', say: '물을 틀어 손을 적셔요' }, { emoji: '🧼', say: '비누로 거품을 내요' },
     { emoji: '👐', say: '손바닥, 손등, 손가락 사이를 싹싹 문질러요' }, { emoji: '💦', say: '물로 깨끗이 헹궈요' }, { emoji: '🧻', say: '수건으로 닦아요' },

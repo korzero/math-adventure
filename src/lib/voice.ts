@@ -45,8 +45,6 @@ export async function loadClips(): Promise<Clip[]> {
   return cache
 }
 
-export const cachedClips = () => cache
-
 export async function saveClip(blob: Blob) {
   const id = `c${Date.now()}`
   await tx('readwrite', (s) => s.put({ id, created: Date.now(), blob }))

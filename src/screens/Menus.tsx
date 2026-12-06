@@ -301,7 +301,7 @@ export function Levels({
   )
 }
 
-export function Deco({ world }: { world: World }) {
+function Deco({ world }: { world: World }) {
   return (
     <div className="deco" aria-hidden>
       {world.deco.map((d, i) => (

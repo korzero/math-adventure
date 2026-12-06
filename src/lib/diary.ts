@@ -2,7 +2,7 @@
 
 const DB = 'math-adventure-diary'
 const STORE = 'entries'
-export const MAX_DIARY = 60
+const MAX_DIARY = 60
 
 export interface DiaryEntry {
   id: string

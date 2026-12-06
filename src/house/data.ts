@@ -66,3 +66,16 @@ export const TIMERS: TimerKind[] = [
   },
 ]
 
+
+/** 씨앗 키우기: 심을 수 있는 씨앗 (fruit: 꽃 대신 열매가 열려요) */
+export const SEEDS = [
+  { id: 'sunflower', emoji: '🌻', name: '해바라기', fruit: false },
+  { id: 'tulip', emoji: '🌷', name: '튤립', fruit: false },
+  { id: 'rose', emoji: '🌹', name: '장미', fruit: false },
+  { id: 'tomato', emoji: '🍅', name: '방울토마토', fruit: true },
+  { id: 'strawberry', emoji: '🍓', name: '딸기', fruit: true },
+  { id: 'pumpkin', emoji: '🎃', name: '호박', fruit: true },
+]
+
+/** 자라는 차례 (0 씨앗 ~ 5 꽃·열매) */
+export const STAGES = ['씨앗', '싹', '떡잎', '잎과 줄기', '꽃봉오리', '꽃']

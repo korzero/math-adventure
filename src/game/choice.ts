@@ -7,9 +7,33 @@ export interface Choice {
   name: string // 틀렸을 때 읽어 줄 이름
   wide?: boolean // 그림 두 개를 나란히 보여 주는 넓은 보기
   shape?: ShapeId // 평면 모양(네모·세모·동그라미) 그림
+  frac?: FracPic // 나눈 피자·초콜릿 그림 (반으로 나누기)
 }
 
 export type ShapeId = 'sq' | 'tri' | 'cir'
+
+/** 나눈 피자(pie)·초콜릿(bar): parts는 조각 크기 비율, shade는 색칠한 조각 */
+export interface FracPic {
+  shape: 'pie' | 'bar'
+  parts: number[]
+  shade?: number[]
+}
+
+/** 들이 재기 그릇 하나: w·h는 크기(단위 칸), level은 물 높이(0~1), cups는 부은 컵 수, bands는 물을 컵만큼 나눈 칸 수 */
+export interface CupItem {
+  label: string
+  w: number
+  h: number
+  level: number
+  cups?: number
+  bands?: number
+}
+
+/** 동네 지도의 장소 */
+export interface TownPlace {
+  emoji: string
+  name: string
+}
 
 export interface ChoiceQuestion {
   kind: string
@@ -46,6 +70,9 @@ export interface ChoiceQuestion {
     seesaw?: { left: number[]; right: number[]; emoji: string } // 시소 양쪽 무더기 (-1은 ?)
     handsMax?: boolean // 접힌 손가락도 또렷하게 (열이 되려면)
     graph?: { title: string; rows: { emoji: string; name: string; count: number }[]; ask?: string[] } // 그림그래프 (ask: 눈여겨볼 줄)
+    frac?: FracPic // 나눈 피자·초콜릿 (반으로 나누기)
+    cups?: { items: CupItem[]; unit: string; legend?: boolean } // 그릇과 물 (들이 재기). 맞히면 정답 그릇이 빛나요
+    town?: { cols: number; cells: (TownPlace | null)[]; me: number; goal: number; path: number[] } // 동네 지도: 맞히면 발자국이 길을 따라가요
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말

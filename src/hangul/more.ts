@@ -10,7 +10,7 @@ const waGwa = (w: string) => (hasBatchim(w) ? '과' : '와')
 // ---------- 흉내 내는 말 ----------
 
 /** what: 누가·무엇이, how: 어떻게 하는지 (강아지가 멍멍 짖어요) */
-export const MIMICS: { word: string; emoji: string; line: string }[] = [
+const MIMICS: { word: string; emoji: string; line: string }[] = [
   { word: '멍멍', emoji: '🐶', line: '강아지가 멍멍 짖어요' },
   { word: '야옹', emoji: '🐱', line: '고양이가 야옹 울어요' },
   { word: '꿀꿀', emoji: '🐷', line: '돼지가 꿀꿀' },
@@ -64,7 +64,7 @@ function makeMimic(i: number, toPicture: boolean): ChoiceQuestion {
 // ---------- 끝말잇기 ----------
 
 /** [앞 낱말, 이어지는 낱말] */
-export const CHAINS: [Word, Word][] = [
+const CHAINS: [Word, Word][] = [
   [W('사과', '🍎'), W('과자', '🍪')],
   [W('과자', '🍪'), W('자동차', '🚗')],
   [W('바나나', '🍌'), W('나비', '🦋')],
@@ -130,7 +130,7 @@ const VOWEL_CONFUSE: Record<string, string[]> = {
   ㅐ: ['ㅔ', 'ㅏ'], ㅔ: ['ㅐ', 'ㅓ'], ㅙ: ['ㅚ', 'ㅐ'], ㅖ: ['ㅕ', 'ㅔ'],
 }
 /** 낱말과 어려운 모음이 든 글자 자리 */
-export const DIPH_WORDS: { w: Word; at: number }[] = [
+const DIPH_WORDS: { w: Word; at: number }[] = [
   { w: W('사과', '🍎'), at: 1 }, { w: W('과자', '🍪'), at: 0 }, { w: W('원숭이', '🐵'), at: 0 },
   { w: W('병원', '🏥'), at: 1 }, { w: W('의자', '🪑'), at: 0 }, { w: W('개미', '🐜'), at: 0 },
   { w: W('배', '⛵'), at: 0 }, { w: W('게', '🦀'), at: 0 }, { w: W('돼지', '🐷'), at: 0 },
@@ -255,7 +255,7 @@ export interface Story {
   steps: { emoji: string; say: string }[]
 }
 
-export const STORIES: Story[] = [
+const STORIES: Story[] = [
   { title: '병아리', steps: [
     { emoji: '🥚', say: '알이 있어요' }, { emoji: '🐣', say: '알이 톡톡 깨졌어요' },
     { emoji: '🐥', say: '병아리가 나왔어요' }, { emoji: '🐔', say: '닭이 되었어요' },

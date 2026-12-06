@@ -22,7 +22,7 @@ function kindName(k: string): string {
   if (area === 'math') return kind === 'review' ? '숫자 다시 풀기' : '숫자 모험 단계'
   if (area === 'review') return kind === 'think' ? '놀이터 다시 하기' : '한글 다시 하기'
   if (area === 'challenge') return '오늘의 도전'
-  if (area === 'house') return kind === 'diary' ? '그림일기' : '편지 쓰기'
+  if (area === 'house') return kind === 'diary' ? '그림일기' : kind === 'garden' ? '씨앗 키우기' : '편지 쓰기'
   return k
 }
 
@@ -71,6 +71,7 @@ export function WeekReport({ progress }: { progress: Progress }) {
     .sort((a, b) => b.n - a.n)
   const timers = days.reduce((n, d) => n + (progress.timers[d]?.length ?? 0), 0)
   const diaries = acts.filter((a) => a.k === 'house:diary').reduce((n, a) => n + a.n, 0)
+  const gardenDays = acts.filter((a) => a.k === 'house:garden').length
   const weekLetters = progress.letters.filter((l) => days.includes(dateKey(new Date(l.t))))
 
   return (
@@ -128,7 +129,7 @@ export function WeekReport({ progress }: { progress: Progress }) {
             {hard.length ? hard.map(([k, v]) => `${kindName(k)} ${pct(v.ok, v.n)}`).join(' · ') : '없어요 — 잘하고 있어요!'}
           </p>
           <p className="wr-line">
-            <b>생활</b> 칭찬판 ⭐ {chores.length}개{choreTop.length ? ` (${choreTop.slice(0, 3).map((c) => `${c.emoji} ${c.text} ${c.n}`).join(', ')})` : ''} · 생활 타이머 {timers}번 · 그림일기 {diaries}장 · 편지 {weekLetters.length}통
+            <b>생활</b> 칭찬판 ⭐ {chores.length}개{choreTop.length ? ` (${choreTop.slice(0, 3).map((c) => `${c.emoji} ${c.text} ${c.n}`).join(', ')})` : ''} · 생활 타이머 {timers}번 · 씨앗 돌본 날 {gardenDays}일 · 그림일기 {diaries}장 · 편지 {weekLetters.length}통
           </p>
           <p className="p-note">이 보고는 이 기기에 남은 기록으로 만들어요. 문제 수는 이 기능을 넣은 뒤부터 쌓여요.</p>
         </>

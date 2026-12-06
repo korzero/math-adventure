@@ -79,7 +79,21 @@ export interface Progress {
   letters: Letter[]
   /** 양치·정리 타이머를 끝낸 횟수 (날짜 → 종류들) */
   timers: Record<string, string[]>
+  /** 씨앗 키우기 */
+  garden: Garden
 }
+
+/** 씨앗 키우기: 지금 키우는 식물과 다 키운 식물 */
+export interface Garden {
+  seed: string // 지금 키우는 씨앗 (''이면 아직 안 심음)
+  stage: number // 0 씨앗 ~ 5 꽃·열매
+  water: string // 마지막으로 물 준 날
+  sun: string // 마지막으로 햇빛 쬔 날
+  days: string[] // 물과 햇빛을 다 준 날 (지금 식물)
+  bloomed: string[] // 다 키운 씨앗들 (차례대로)
+}
+export const MAX_BLOOMED = 60
+export const GARDEN_LAST = 5
 
 export interface Act {
   d: string
@@ -102,7 +116,7 @@ export interface Missed {
   area: MissedArea
   q: ChoiceQuestion
 }
-export const MAX_MISSED = 40
+const MAX_MISSED = 40
 
 export const ROUND_SIZES = [5, 8, 10]
 
@@ -110,7 +124,7 @@ const KEY = 'math-adventure-v1'
 const MAX_LOG = 3000
 const MAX_GOAL_DAYS = 400
 
-export const DEFAULT_SETTINGS: Settings = {
+const DEFAULT_SETTINGS: Settings = {
   dailyGoal: 3,
   slowSpeech: false,
   numbersOnly: false,
@@ -143,6 +157,7 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   chores: {},
   letters: [],
   timers: {},
+  garden: { seed: '', stage: 0, water: '', sun: '', days: [], bloomed: [] },
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -151,7 +166,7 @@ const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite
 const str = (x: unknown) => typeof x === 'string'
 
 /** 저장된 값이나 백업 파일을 믿지 않고 모양을 맞춰 읽습니다 */
-export function normalizeProgress(raw: unknown): Progress {
+function normalizeProgress(raw: unknown): Progress {
   const base = emptyProgress()
   if (!isObj(raw)) return base
   const daily = isObj(raw.daily) ? raw.daily : {}
@@ -210,6 +225,22 @@ export function normalizeProgress(raw: unknown): Progress {
       (l) => isObj(l) && str(l.id) && typeof l.t === 'number' && str(l.to) && str(l.deco) && Array.isArray(l.lines) && l.lines.every(str),
     ).slice(-MAX_LETTERS),
     timers: recentDays(strListRecord(raw.timers)),
+    garden: normalizeGarden(raw.garden),
+  }
+}
+
+function normalizeGarden(raw: unknown): Garden {
+  const base = emptyProgress().garden
+  if (!isObj(raw)) return base
+  const day = (x: unknown) => (str(x) && /^\d{4}-\d{2}-\d{2}$/.test(x as string) ? (x as string) : '')
+  const seed = str(raw.seed) ? (raw.seed as string).slice(0, 20) : ''
+  return {
+    seed,
+    stage: seed ? Math.min(GARDEN_LAST, Math.max(0, Math.floor(num(raw.stage, 0)))) : 0,
+    water: day(raw.water),
+    sun: day(raw.sun),
+    days: seed ? arr<string>(raw.days, (x) => !!day(x)).slice(-20) : [],
+    bloomed: arr<string>(raw.bloomed, (x) => str(x) && (x as string).length <= 20).slice(-MAX_BLOOMED),
   }
 }
 
@@ -374,6 +405,14 @@ export function todayDaily(p: Progress): Progress['daily'] {
 }
 
 export const roundsToday = (p: Progress) => todayDaily(p).rounds
+
+/** 놀이한 시간(초)을 오늘 기록과 날짜별 이용 시간에 더해요 */
+export function addPlayTime(p: Progress, seconds: number): Progress {
+  if (seconds <= 0) return p
+  const d = todayDaily(p)
+  const day = dateKey()
+  return { ...p, daily: { ...d, seconds: d.seconds + seconds }, usage: recentDays({ ...p.usage, [day]: (p.usage[day] ?? 0) + seconds }) }
+}
 
 /** 하루 이용 시간을 넘겼는지 (보호자가 오늘 더 하기를 허락하면 false) */
 export function overTimeLimit(p: Progress): boolean {
