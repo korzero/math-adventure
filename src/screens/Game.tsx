@@ -133,7 +133,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
     const intro = q.review ? '아까 어려웠던 문제야. 다시 해 볼까? ' : ''
     const text = picture ? storyText(q, true) : equationQuestion(q)
     later(() => speak(intro + text), 350)
-    if (q.op === 'sub' && picture) {
+    if ((q.op === 'sub' || q.op === 'borrow') && picture) {
       later(() => {
         setLeaving(true)
         setCounted({})
@@ -178,6 +178,11 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
     if (q.op === 'carry') {
       const fill = 10 - q.a
       return `먼저 10을 만들어 봐! ${q.a} 더하기 ${fill}${eunNeun(fill)} 10, 남은 ${q.b - fill}${eunNeun(q.b - fill)}?`
+    }
+    if (q.op === 'borrow') {
+      const left = 10 - q.b
+      const ones = q.a - 10
+      return `10에서 먼저 빼 봐! 10 빼기 ${q.b}${eunNeun(q.b)} ${left}, ${left} 더하기 ${ones}${eunNeun(ones)}?`
     }
     if (q.op === 'compare' || q.op === 'fewer') return '하나씩 세어서 비교해 볼까?'
     if (q.op === 'sequence') return '하나, 둘, 셋 하고 순서대로 세어 볼까?'

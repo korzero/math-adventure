@@ -129,6 +129,8 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
             ))}
           </div>
         )}
+        {s.blocks && <Blocks {...s.blocks} />}
+        {s.share && <Share {...s.share} solved={solved} />}
         {s.pattern && (
           <div className="pattern">
             {s.pattern.map((p, i) =>
@@ -159,7 +161,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
             )}
           </div>
         )}
-        {s.text && !s.parts && <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}`}>{s.text}</span>}
+        {s.text && !s.parts && <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}`}>{s.text}</span>}
         {solved && (
           <div className="h-reveal">
             {q.reveal.emoji && q.reveal.emoji !== s.emoji && <span className="h-reveal-emoji">{q.reveal.emoji}</span>}
@@ -185,7 +187,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           q.choices.map((c) => (
             <button
               key={c.id}
-              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.text && c.text.length > 1 ? ' word' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
+              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && c.text.length > 1 ? ' word' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
               disabled={wrong.includes(c.id)}
               aria-label={c.name}
               onClick={() => choose(c)}
@@ -196,6 +198,54 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         )}
       </div>
     </>
+  )
+}
+
+/** 똑같이 나누기: 처음엔 가운데에 모여 있고, 맞히면 친구마다 똑같이 나눠 가져요 */
+function Share({ item, total, friends, solved }: { item: string; total: number; friends: string[]; solved: boolean }) {
+  const each = total / friends.length
+  return (
+    <div className="share">
+      {!solved && (
+        <div className="share-pile">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i}>{item}</span>
+          ))}
+        </div>
+      )}
+      <div className="share-friends">
+        {friends.map((f, i) => (
+          <div key={i} className="share-friend">
+            <span className="share-face">{f}</span>
+            <span className={`share-plate${solved ? ' full' : ''}`}>
+              {solved && Array.from({ length: each }, (_, k) => <span key={k}>{item}</span>)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 십 묶음: 열 칸짜리 막대와 낱개 */
+function Blocks({ tens, ones }: { tens: number; ones: number }) {
+  return (
+    <div className="blocks" role="img" aria-label={`열 개 묶음 ${tens}개, 낱개 ${ones}개`}>
+      {Array.from({ length: tens }, (_, i) => (
+        <span key={i} className="ten-bar">
+          {Array.from({ length: 10 }, (_, k) => (
+            <i key={k} />
+          ))}
+        </span>
+      ))}
+      {ones > 0 && (
+        <span className="ones">
+          {Array.from({ length: ones }, (_, k) => (
+            <i key={k} />
+          ))}
+        </span>
+      )}
+    </div>
   )
 }
 

@@ -36,6 +36,7 @@ export function shuffle<T>(arr: T[]): T[] {
  *   match: 숫자 a만큼 있는 그림 고르기 (b는 쓰지 않음)
  *   fewer: a와 b 중 작은 수   countdown: a+4부터 거꾸로 5개, b번째가 빈칸
  *   part: a + ? = b (b는 10까지)
+ *   borrow: a − b, a는 11~18이고 답은 10보다 작음 (13 − 5)
  */
 export function answerOf({ op, a, b }: Fact): number {
   switch (op) {
@@ -45,6 +46,7 @@ export function answerOf({ op, a, b }: Fact): number {
     case 'ten':
       return 10 - a
     case 'sub':
+    case 'borrow':
     case 'split':
       return a - b
     case 'compare':
@@ -105,6 +107,12 @@ function randomFact(level: Level): Fact {
       const b = rand(11 - a, 9)
       return { op, a, b }
     }
+    case 'borrow': {
+      // 13 − 5 처럼 10을 깨서 빼야 하는 뺄셈: 낱개(a−10)보다 많이 빼고, 답은 1~9
+      const a = rand(level.min, level.max)
+      const b = rand(a - 9, 9)
+      return { op, a, b }
+    }
     case 'add': {
       const total = rand(level.min, level.max)
       const a = rand(1, total - 1)
@@ -121,7 +129,7 @@ function randomFact(level: Level): Fact {
 export function fromFact(world: World, fact: Fact, prev?: Scenario): Question {
   const f = fixTen(fact)
   // 10 넘기는 더하기 이야기, 빈칸 채우기는 '몇 개 더 있어야 할까?' 이야기를 씁니다
-  const storyOp: Op = f.op === 'carry' ? 'add' : f.op === 'part' ? 'ten' : f.op
+  const storyOp: Op = f.op === 'carry' ? 'add' : f.op === 'borrow' ? 'sub' : f.op === 'part' ? 'ten' : f.op
   const candidates = world.scenarios.filter((s) => s.op === storyOp)
   const fresh = candidates.filter((s) => s !== prev)
   const scenario = pick(fresh.length ? fresh : candidates)
@@ -178,6 +186,7 @@ export function equationQuestion(f: Fact): string {
     case 'carry':
       return `${a} 더하기 ${b}${eunNeun(b)}?`
     case 'sub':
+    case 'borrow':
       return `${a} 빼기 ${b}${eunNeun(b)}?`
     case 'ten':
       return `${a} 더하기 몇이 10일까?`
@@ -203,6 +212,7 @@ export function equationSpeech(q: Fact): string {
     case 'carry':
       return `${a} 더하기 ${b}${eunNeun(b)} ${c}`
     case 'sub':
+    case 'borrow':
       return `${a} 빼기 ${b}${eunNeun(b)} ${c}`
     case 'ten':
       return `${a} 더하기 ${c}${eunNeun(c)} 10`
@@ -235,6 +245,7 @@ export function equationParts(f: Fact): EqPart[] | null {
     case 'carry':
       return [f.a, '+', f.b, '=', '?']
     case 'sub':
+    case 'borrow':
       return [f.a, '−', f.b, '=', '?']
     case 'ten':
       return [f.a, '+', '?', '=', 10]

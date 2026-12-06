@@ -14,6 +14,7 @@ export const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean 
   { id: 'ten', label: '10 만들기', test: (x) => x.op === 'ten' },
   { id: 'split', label: '가르기', test: (x) => x.op === 'split' },
   { id: 'carry', label: '10 넘기 (20까지)', test: (x) => x.op === 'carry' },
+  { id: 'borrow', label: '10에서 빼기 (20까지)', test: (x) => x.op === 'borrow' },
 ]
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']

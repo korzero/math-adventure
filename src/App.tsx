@@ -34,6 +34,7 @@ import { digitItems } from './game/trace'
 import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './little/LittleRoom'
 import { Coloring } from './little/Coloring'
 import { Memory } from './little/Memory'
+import { Hidden } from './little/Hidden'
 import { Quiz } from './little/Quiz'
 import { HangulMenu } from './hangul/HangulMenu'
 import { ChoiceGame } from './components/ChoiceGame'
@@ -451,6 +452,7 @@ export default function App() {
           />
         )
       if (screen.kind === 'memory') return <Memory key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'hidden') return <Hidden key={screen.round} onBack={toRoom} onDone={done} />
       return <Quiz key={screen.round} kind={screen.kind} onBack={toRoom} onDone={done} />
     }
     case 'little-done':

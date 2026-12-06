@@ -5,6 +5,7 @@ export interface Choice {
   text?: string // 글자·낱말
   emoji?: string // 그림
   name: string // 틀렸을 때 읽어 줄 이름
+  wide?: boolean // 그림 두 개를 나란히 보여 주는 넓은 보기
 }
 
 export interface ChoiceQuestion {
@@ -18,6 +19,8 @@ export interface ChoiceQuestion {
     clock?: { h: number; m: number }
     coins?: number[]
     pattern?: string[] // 규칙 찾기 줄 ('?'는 빈칸)
+    blocks?: { tens: number; ones: number } // 십 묶음 막대와 낱개
+    share?: { item: string; total: number; friends: string[] } // 똑같이 나누기
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말

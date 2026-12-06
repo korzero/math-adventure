@@ -79,3 +79,41 @@ export const BATCHIM_WORDS: Word[] = [
   { word: '컵', emoji: '🥤' }, { word: '콩', emoji: '🫘' }, { word: '옷', emoji: '👕' },
   { word: '꿀', emoji: '🍯' }, { word: '붓', emoji: '🖌️' },
 ]
+
+/** 예사소리·된소리·거센소리 묶음 (ㄱ·ㄲ·ㅋ): 쌍자음 놀이에서 서로 보기로 내요 */
+export const SOUND_TRIADS = [['ㄱ', 'ㄲ', 'ㅋ'], ['ㄷ', 'ㄸ', 'ㅌ'], ['ㅂ', 'ㅃ', 'ㅍ'], ['ㅈ', 'ㅉ', 'ㅊ'], ['ㅅ', 'ㅆ', 'ㅈ']]
+
+/** 짧은 문장 읽기: 누가 + 무엇을 해요 */
+export const SENT_WHO: Word[] = [
+  { word: '강아지', emoji: '🐶' }, { word: '고양이', emoji: '🐱' }, { word: '토끼', emoji: '🐰' },
+  { word: '아기', emoji: '👶' }, { word: '곰', emoji: '🐻' }, { word: '오리', emoji: '🦆' },
+]
+/** say: 문장 끝, adj: 꾸미는 말(자는 강아지) */
+export const SENT_DO: { say: string; adj: string; emoji: string }[] = [
+  { say: '자요', adj: '자는', emoji: '💤' },
+  { say: '밥을 먹어요', adj: '밥 먹는', emoji: '🍚' },
+  { say: '공을 차요', adj: '공 차는', emoji: '⚽' },
+  { say: '노래해요', adj: '노래하는', emoji: '🎵' },
+  { say: '목욕해요', adj: '목욕하는', emoji: '🛁' },
+  { say: '책을 읽어요', adj: '책 읽는', emoji: '📖' },
+]
+
+// 반대말 짝 (그림으로 뜻을 떠올릴 수 있는 것)
+export const OPPOSITES: [Word, Word][] = [
+  [{ word: '크다', emoji: '🐘' }, { word: '작다', emoji: '🐭' }],
+  [{ word: '빠르다', emoji: '🐇' }, { word: '느리다', emoji: '🐢' }],
+  [{ word: '덥다', emoji: '🥵' }, { word: '춥다', emoji: '🥶' }],
+  [{ word: '웃다', emoji: '😄' }, { word: '울다', emoji: '😭' }],
+  [{ word: '낮', emoji: '☀️' }, { word: '밤', emoji: '🌙' }],
+  [{ word: '위', emoji: '⬆️' }, { word: '아래', emoji: '⬇️' }],
+  [{ word: '많다', emoji: '🍎🍎🍎' }, { word: '적다', emoji: '🍎' }],
+  [{ word: '길다', emoji: '🐍' }, { word: '짧다', emoji: '🐛' }],
+  [{ word: '높다', emoji: '🏔️' }, { word: '낮다', emoji: '🏠' }],
+  [{ word: '뜨겁다', emoji: '🔥' }, { word: '차갑다', emoji: '🧊' }],
+  [{ word: '열다', emoji: '📖' }, { word: '닫다', emoji: '📕' }],
+  [{ word: '자다', emoji: '😴' }, { word: '깨다', emoji: '⏰' }],
+  [{ word: '밝다', emoji: '💡' }, { word: '어둡다', emoji: '🌑' }],
+  [{ word: '무겁다', emoji: '🏋️' }, { word: '가볍다', emoji: '🪶' }],
+  [{ word: '앞', emoji: '👉' }, { word: '뒤', emoji: '👈' }],
+  [{ word: '들어가다', emoji: '🚪' }, { word: '나오다', emoji: '🏃' }],
+]

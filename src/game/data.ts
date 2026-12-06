@@ -6,6 +6,7 @@ export type Op =
   | 'fewer' // 더 적은 쪽 고르기
   | 'countdown' // 거꾸로 세는 징검다리
   | 'part' // 빈칸 채우기: a + ? = b
+  | 'borrow' // 10에서 빼기: 13 − 5 (받아내림 준비)
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
 /** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?
@@ -72,6 +73,7 @@ export const LEVELS: Level[] = [
   { id: 10, icon: '🔢', label: '같은 수', sub: '그림 고르기', ops: ['match'], min: 1, max: 10, numbersOk: false },
   { id: 11, icon: '🚀', label: '10 넘기', sub: '20까지', ops: ['carry'], min: 11, max: 18, numbersOk: true },
   { id: 12, icon: '🔲', label: '빈칸 채우기', sub: '3 + □ = 7', ops: ['part'], min: 3, max: 10, numbersOk: true },
+  { id: 13, icon: '🛝', label: '10에서 빼기', sub: '20까지 빼기', ops: ['borrow'], min: 11, max: 18, numbersOk: true },
 ]
 
 export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
@@ -80,11 +82,11 @@ export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
 export const SECTIONS: { title: string; levels: number[] }[] = [
   { title: '수 감각', levels: [10, 8, 9] },
   { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 12, 5] },
-  { title: '10 친구', levels: [6, 7, 11] },
+  { title: '10 친구', levels: [6, 7, 11, 13] },
 ]
 
 /** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
-export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 11]
+export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 11, 13]
 
 /** 틀린 문제 다시 하기: 여러 단계의 문제를 섞어 내므로 단계 하나에 매이지 않아요 */
 export const REVIEW_LEVEL: Level = {

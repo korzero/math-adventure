@@ -126,6 +126,22 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         </div>
       )
     }
+    case 'borrow': {
+      // 13 − 5: 10칸 틀에서 5개가 떠나고, 남은 5개와 낱개 3개를 더해요
+      const ones = q.a - 10
+      return (
+        <div className="scene carry">
+          <div className="carry-frame">
+            {renderGroup(slots('a', 10, (i) => (i >= 10 - q.b ? 'leaver' : 'item')), 0, 'ten-frame')}
+            <span className="carry-label">10</span>
+          </div>
+          <div className="carry-frame">
+            {renderGroup(slots('r', ones, () => 'item'), 12, 'ten-frame')}
+            <span className="carry-label">{ones}</span>
+          </div>
+        </div>
+      )
+    }
     case 'compare':
     case 'fewer':
       return (

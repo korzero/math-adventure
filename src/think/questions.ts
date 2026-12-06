@@ -1,14 +1,18 @@
-// 생각 놀이: 시계 보기, 돈 세기, 규칙 찾기
+// 생각 놀이: 시계 보기, 돈 세기, 규칙 찾기, 십 묶음 세기, 요일 순서, 똑같이 나누기, 길이·무게 비교
 import type { Choice, ChoiceQuestion } from '../game/choice'
-import { eulReul } from '../game/korean'
+import { eulReul, ieyo, iGa, waGwaW } from '../game/korean'
 import { nativeNum, pick, rand, shuffle } from '../game/questions'
 
-export type ThinkKind = 'clock' | 'money' | 'pattern'
+export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure'
 
 export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc: string; say: string }[] = [
   { kind: 'clock', emoji: '⏰', title: '시계 보기', desc: '몇 시일까?', say: '시계 보기! 시계가 몇 시를 가리키는지 맞혀요.' },
   { kind: 'money', emoji: '🪙', title: '돈 세기', desc: '동전으로 사요', say: '돈 세기! 동전을 세어서 얼마인지 맞혀요.' },
   { kind: 'pattern', emoji: '🧩', title: '규칙 찾기', desc: '다음에 올 것은?', say: '규칙 찾기! 다음에 무엇이 올지 찾아요.' },
+  { kind: 'tens', emoji: '🧮', title: '십 묶음 세기', desc: '열 개씩 묶어 세요', say: '십 묶음 세기! 열 개 묶음과 낱개를 세어 모두 몇인지 맞혀요.' },
+  { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.' },
+  { kind: 'share', emoji: '🍬', title: '똑같이 나누기', desc: '사이좋게 나눠요', say: '똑같이 나누기! 친구들과 똑같이 나누면 한 명이 몇 개씩 가질까?' },
+  { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.' },
 ]
 
 const opt = (id: string, name: string, text = id): Choice => ({ id, text, name })
@@ -129,7 +133,213 @@ function makePattern(): ChoiceQuestion {
   }
 }
 
+// ---------- 십 묶음 ----------
+
+const SINO_1 = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구']
+/** 한자어로 읽기: 23 → 이십삼 */
+export function sinoNum(n: number): string {
+  const t = Math.floor(n / 10)
+  const o = n % 10
+  return (t ? (t > 1 ? SINO_1[t] : '') + '십' : '') + SINO_1[o] || '영'
+}
+
+function makeTens(n: number): ChoiceQuestion {
+  const t = Math.floor(n / 10)
+  const o = n % 10
+  // 흔한 실수: 십의 자리와 일의 자리 바꾸기(23 ↔ 32), 묶음을 하나 덜·더 세기, 낱개 하나 차이
+  const cands = [o > 0 && o !== t && o <= 4 ? o * 10 + t : 0, n + 10, n - 10, n + 1, n - 1]
+  const dis = [...new Set(cands.filter((x) => x >= 10 && x <= 49 && x !== n))]
+  const pickDis = [dis[0], ...shuffle(dis.slice(1))].filter((x) => x !== undefined).slice(0, 2)
+  const counting = [
+    ...Array.from({ length: t }, (_, i) => sinoNum((i + 1) * 10)),
+    ...Array.from({ length: o }, (_, i) => sinoNum(t * 10 + i + 1)),
+  ].join(', ')
+  return {
+    kind: 'tens',
+    show: { blocks: { tens: t, ones: o } },
+    prompt: '열 개 묶음과 낱개를 세어 봐요. 모두 몇일까요?',
+    say: `열 개 묶음이 ${t}개, 낱개가 ${o}개 있어요. 모두 몇일까?`.replace(', 낱개가 0개', ''),
+    choices: shuffle([n, ...pickDis]).map((v) => opt(String(v), sinoNum(v))),
+    answer: String(n),
+    reveal: { text: String(n), say: `${counting}! ${sinoNum(n)}${ieyo(sinoNum(n))}.` },
+  }
+}
+
+function tensRound(count: number): ChoiceQuestion[] {
+  // 앞쪽은 10~29, 뒤로 갈수록 30~49까지
+  const out: number[] = []
+  for (let g = 0; out.length < count && g < 200; g++) {
+    const hi = out.length < count / 2 ? 29 : 49
+    const n = rand(11, hi)
+    if (!out.includes(n)) out.push(n)
+  }
+  return out.map(makeTens)
+}
+
+// ---------- 요일 ----------
+
+const DAYS = ['일', '월', '화', '수', '목', '금', '토']
+const dayName = (i: number) => `${DAYS[(i + 7) % 7]}요일`
+const dayOpt = (i: number) => {
+  const d = DAYS[(i + 7) % 7]
+  return opt(d, dayName(i), dayName(i))
+}
+
+function makeWeek(): ChoiceQuestion {
+  const start = rand(0, 6)
+  if (Math.random() < 0.5) {
+    // 이어지는 요일 넷 중 하나가 빈칸
+    const hole = rand(0, 3)
+    const ans = start + hole
+    // 흔한 실수: 빈칸 반대쪽 이웃, 하나 건너뛴 요일
+    const dis = shuffle([ans + 2, ans - 2, ans + 3]).slice(0, 2)
+    return {
+      kind: 'week',
+      show: { pattern: Array.from({ length: 4 }, (_, i) => (i === hole ? '?' : DAYS[(start + i) % 7])) },
+      prompt: '요일 순서를 찾아요. 물음표에 무슨 요일이 올까요?',
+      say: `${Array.from({ length: 4 }, (_, i) => (i === hole ? '물음표' : dayName(start + i))).join(', ')}. 물음표에 무슨 요일이 올까?`,
+      choices: shuffle([ans, ...dis]).map(dayOpt),
+      answer: DAYS[(ans + 7) % 7],
+      reveal: { say: `${Array.from({ length: 4 }, (_, i) => dayName(start + i)).join(', ')}!` },
+    }
+  }
+  // 오늘이 ○요일이면 내일은? 어제는?
+  const tomorrow = Math.random() < 0.6
+  const ans = start + (tomorrow ? 1 : -1)
+  const word = tomorrow ? '내일은' : '어제는'
+  const dis = [start + (tomorrow ? -1 : 1), start + (tomorrow ? 2 : -2)]
+  return {
+    kind: 'week',
+    show: { emoji: '📅', text: `오늘 ${dayName(start)}` },
+    prompt: `오늘이 ${dayName(start)}이면 ${word} 무슨 요일일까요?`,
+    say: `오늘이 ${dayName(start)}이면, ${word} 무슨 요일일까?`,
+    choices: shuffle([ans, ...dis]).map(dayOpt),
+    answer: DAYS[(ans + 7) % 7],
+    reveal: { text: `${word.slice(0, 2)} ${dayName(ans)}`, say: `${dayName(start)} ${tomorrow ? '다음' : '앞'}은 ${dayName(ans)}! ${word} ${dayName(ans)}이에요.` },
+  }
+}
+
+function weekRound(count: number): ChoiceQuestion[] {
+  const out: ChoiceQuestion[] = []
+  const seen = new Set<string>()
+  for (let g = 0; out.length < count && g < 200; g++) {
+    const q = makeWeek()
+    const key = q.say
+    if (seen.has(key) && g < 150) continue
+    seen.add(key)
+    out.push(q)
+  }
+  return out
+}
+
+// ---------- 똑같이 나누기 ----------
+
+const TREATS = [
+  { emoji: '🍬', name: '사탕' }, { emoji: '🍪', name: '쿠키' }, { emoji: '🍓', name: '딸기' },
+  { emoji: '🍎', name: '사과' }, { emoji: '🎈', name: '풍선' }, { emoji: '🖍️', name: '크레파스' },
+  { emoji: '⭐', name: '별 스티커' }, { emoji: '🧁', name: '컵케이크' },
+]
+const FRIENDS = ['🐶', '🐱', '🐰', '🐻']
+const PEOPLE = ['', '한', '두', '세', '네']
+
+function makeShare(friends: number, each: number): ChoiceQuestion {
+  const total = friends * each
+  const t = pick(TREATS)
+  const dis = shuffle([each + 1, each - 1, each + 2, total].filter((x) => x > 0 && x !== each))
+  // 흔한 실수: 나누지 않고 모두 세기(total)는 가끔만
+  const pickDis = [...new Set(dis)].slice(0, 2)
+  return {
+    kind: 'share',
+    show: { share: { item: t.emoji, total, friends: FRIENDS.slice(0, friends) } },
+    prompt: `${t.name} ${total}개를 친구 ${friends}명이 똑같이 나눠요. 한 명이 몇 개씩 가질까요?`,
+    say: `${t.name} ${nativeNum(total)} 개를 친구 ${PEOPLE[friends]} 명이 똑같이 나눠요. 한 명이 몇 개씩 가질까?`,
+    choices: shuffle([each, ...pickDis]).map((v) => opt(String(v), `${nativeNum(v)} 개`)),
+    answer: String(each),
+    reveal: {
+      text: `${each}개씩`,
+      say: `하나씩 나눠 주면 ${Array.from({ length: each }, (_, i) => `${nativeNum(i + 1)} 개`).join(', ')}! ${nativeNum(each)} 개씩 가져요.`,
+    },
+  }
+}
+
+function shareRound(count: number): ChoiceQuestion[] {
+  const pairs = shuffle([2, 3, 4].flatMap((f) => Array.from({ length: f === 2 ? 5 : f === 3 ? 3 : 2 }, (_, i) => [f, i + 1])))
+  // 처음엔 둘이 나누기부터
+  pairs.sort((a, b) => a[0] * a[1] - b[0] * b[1] + (Math.random() - 0.5) * 6)
+  const out = pairs.slice(0, count)
+  while (out.length < count) out.push([2, rand(1, 5)])
+  return out.map(([f, e]) => makeShare(f, e))
+}
+
+// ---------- 길이·무게·크기 ----------
+
+type Thing = { emoji: string; name: string }
+const T = (emoji: string, name: string): Thing => ({ emoji, name })
+/** 작은 것부터 큰 것 순서로 늘어놓은 목록 (서로 차이가 뚜렷한 것끼리) */
+const MEASURES: { icon: string; more: string; less: string; sayMore: string; sayLess: string; list: Thing[] }[] = [
+  {
+    icon: '⚖️', more: '더 무거운', less: '더 가벼운', sayMore: '더 무거워요', sayLess: '더 가벼워요',
+    list: [T('🪶', '깃털'), T('🍎', '사과'), T('🐱', '고양이'), T('🐻', '곰'), T('🐘', '코끼리')],
+  },
+  {
+    icon: '📏', more: '더 긴', less: '더 짧은', sayMore: '더 길어요', sayLess: '더 짧아요',
+    list: [T('🐜', '개미'), T('🖍️', '크레파스'), T('🐊', '악어'), T('🚂', '기차')],
+  },
+  {
+    icon: '🦒', more: '키가 더 큰', less: '키가 더 작은', sayMore: '키가 더 커요', sayLess: '키가 더 작아요',
+    list: [T('🐭', '쥐'), T('🐧', '펭귄'), T('🧒', '어린이'), T('🦒', '기린'), T('🏢', '빌딩')],
+  },
+  {
+    icon: '🏁', more: '더 빠른', less: '더 느린', sayMore: '더 빨라요', sayLess: '더 느려요',
+    list: [T('🐌', '달팽이'), T('🐢', '거북이'), T('🐇', '토끼'), T('🚗', '자동차'), T('✈️', '비행기')],
+  },
+  {
+    icon: '🔍', more: '더 큰', less: '더 작은', sayMore: '더 커요', sayLess: '더 작아요',
+    list: [T('🫐', '블루베리'), T('🍊', '귤'), T('🍉', '수박'), T('🏠', '집'), T('⛰️', '산')],
+  },
+]
+
+function makeMeasure(): ChoiceQuestion {
+  const m = pick(MEASURES)
+  // 목록에서 두 개를 골라요 (붙어 있는 것보다 하나 이상 떨어진 것이 쉬워요)
+  let i = rand(0, m.list.length - 1)
+  let j = rand(0, m.list.length - 1)
+  while (Math.abs(i - j) < 2) {
+    i = rand(0, m.list.length - 1)
+    j = rand(0, m.list.length - 1)
+  }
+  const [lo, hi] = i < j ? [m.list[i], m.list[j]] : [m.list[j], m.list[i]]
+  const askMore = Math.random() < 0.65
+  const ans = askMore ? hi : lo
+  const word = askMore ? m.more : m.less
+  return {
+    kind: 'measure',
+    show: { emoji: m.icon, text: `${word} 것은?` },
+    prompt: `어느 것이 ${word} 것일까요?`,
+    say: `${lo.name}${waGwaW(lo.name)} ${hi.name}. 어느 것이 ${word} 것일까?`,
+    choices: shuffle([lo, hi]).map((x) => ({ id: x.emoji, emoji: x.emoji, name: x.name })),
+    answer: ans.emoji,
+    reveal: { emoji: ans.emoji, text: ans.name, say: `${ans.name}${iGa(ans.name)} ${askMore ? m.sayMore : m.sayLess}.` },
+  }
+}
+
+function measureRound(count: number): ChoiceQuestion[] {
+  const out: ChoiceQuestion[] = []
+  const seen = new Set<string>()
+  for (let g = 0; out.length < count && g < 300; g++) {
+    const q = makeMeasure()
+    if (seen.has(q.prompt + q.answer) && g < 200) continue
+    seen.add(q.prompt + q.answer)
+    out.push(q)
+  }
+  return out
+}
+
 export function makeThinkRound(kind: ThinkKind, count: number): ChoiceQuestion[] {
+  if (kind === 'share') return shareRound(count)
+  if (kind === 'measure') return measureRound(count)
+  if (kind === 'tens') return tensRound(count)
+  if (kind === 'week') return weekRound(count)
   if (kind === 'clock') return clockRound(count)
   if (kind === 'money') return moneyRound(count)
   return Array.from({ length: count }, makePattern)

@@ -179,7 +179,7 @@ export function Worlds({
           className="world-card world-play"
           onClick={() => {
             sfx.tap()
-            speak('놀이터! 풍선 터뜨리기, 공룡 징검다리, 숫자 쓰기, 시계, 돈, 규칙 찾기!')
+            speak('놀이터! 풍선 터뜨리기, 공룡 징검다리, 숫자 쓰기, 시계, 돈, 규칙 찾기, 십 묶음, 요일 놀이, 나누기, 어느 것이 더!')
             onPlayground()
           }}
         >

@@ -1,8 +1,12 @@
-import { eulReul, hasBatchim } from '../game/korean'
+import { eulReul, hasBatchim, iGa as iGaW } from '../game/korean'
 import { pick, shuffle } from '../game/questions'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
   BATCHIM_WORDS,
+  OPPOSITES,
+  SENT_DO,
+  SENT_WHO,
+  SOUND_TRIADS,
   CONSONANT_NAME,
   JONG,
   EASY_CONSONANTS,
@@ -16,20 +20,26 @@ import {
   type Word,
 } from './hangul'
 
-export type HangulKind = 'match' | 'jamo' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
+export type HangulKind =
+  | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
+  | 'double' | 'sentence'
 
 export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
   { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
+  { kind: 'vowel', emoji: '🅰️', title: '모음 듣고 찾기', desc: '아 → ㅏ', say: '모음 듣고 찾기! 소리를 듣고 모음을 찾아요.', easy: true },
   { kind: 'syllable', emoji: '🎵', title: '글자 듣고 찾기', desc: '나 → 나', say: '글자 듣고 찾기! 소리를 듣고 글자를 찾아요.', easy: true },
   { kind: 'write', emoji: '✍️', title: '한글 따라 쓰기', desc: 'ㄱ·ㅏ·가 쓰기', say: '한글 따라 쓰기! 손가락으로 글자를 따라 써요.', easy: true },
   { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
   { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
+  { kind: 'double', emoji: '👯', title: '쌍자음 찾기', desc: 'ㄱ·ㄲ·ㅋ', say: '쌍자음 찾기! 이름을 듣고 자음을 찾아요. 쌍기역, 쌍디귿도 있어요.' },
   { kind: 'build', emoji: '🧩', title: '글자 만들기', desc: 'ㄱ + ㅏ = 가', say: '글자 만들기! 자음과 모음을 합치면 어떤 글자가 될까?' },
   { kind: 'batchim', emoji: '🧱', title: '받침 놀이', desc: '고 + ㅁ = 곰', say: '받침 놀이! 글자 밑에 받침을 붙이면 어떤 글자가 될까?' },
   { kind: 'blank', emoji: '✏️', title: '빈칸 글자', desc: '토 □ = 토끼', say: '빈칸 글자! 낱말에서 빠진 글자를 찾아요.' },
   { kind: 'read', emoji: '📖', title: '낱말 읽기', desc: '읽고 그림 고르기', say: '낱말 읽기! 낱말을 읽고 맞는 그림을 골라요.' },
   { kind: 'listen', emoji: '👂', title: '듣고 고르기', desc: '듣고 낱말 고르기', say: '듣고 고르기! 소리를 듣고 맞는 낱말을 골라요.' },
+  { kind: 'sentence', emoji: '📝', title: '문장 읽기', desc: '강아지가 자요', say: '문장 읽기! 짧은 문장을 읽고 맞는 그림을 골라요.' },
+  { kind: 'opposite', emoji: '↔️', title: '반대말 찾기', desc: '크다 ↔ 작다', say: '반대말 찾기! 뜻이 반대인 낱말을 골라요.' },
 ]
 
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
@@ -267,7 +277,124 @@ function makeBatchim(word: Word): HQuestion {
   }
 }
 
+/** 모양이 비슷해 헷갈리기 쉬운 모음 (좌우·위아래 뒤집기, 획 하나 차이) */
+const VOWEL_ALIKE = [['ㅏ', 'ㅓ'], ['ㅑ', 'ㅕ'], ['ㅗ', 'ㅜ'], ['ㅛ', 'ㅠ'], ['ㅏ', 'ㅑ'], ['ㅓ', 'ㅕ'], ['ㅗ', 'ㅛ'], ['ㅜ', 'ㅠ']]
+const vowelAlike = (a: string, b: string) => a === b || VOWEL_ALIKE.some((g) => g.includes(a) && g.includes(b))
+
+/** 모음 듣고 찾기: '아' 소리를 듣고 ㅏ 고르기 */
+function makeVowel(v: string): HQuestion {
+  const sound = vowelSound(v)
+  const dis: string[] = []
+  for (const x of shuffle(EASY_VOWELS)) {
+    if ([v, ...dis].some((y) => vowelAlike(x, y))) continue
+    dis.push(x)
+    if (dis.length === 2) break
+  }
+  const ex = exampleOf((w) => w[0] === sound)
+  return {
+    kind: 'vowel',
+    show: { listen: true },
+    prompt: '잘 듣고 맞는 모음을 골라요.',
+    say: `${sound}! ${sound} 소리가 나는 모음을 찾아요.`,
+    choices: shuffle([v, ...dis]).map((x) => ({ id: x, text: x, name: vowelSound(x) })),
+    answer: v,
+    reveal: ex
+      ? { emoji: ex.emoji, text: v, say: `${sound}! ${ex.word}의 ${sound}` }
+      : { text: v, say: `${sound}! 이응을 붙이면 ${sound}` },
+  }
+}
+
+/** 반대말 찾기: 크다 ↔ 작다 */
+function makeOpposite(i: number, flip: boolean): HQuestion {
+  const pair = OPPOSITES[i]
+  const [q, a] = flip ? [pair[1], pair[0]] : pair
+  // 다른 짝의 낱말 2개 (같은 짝에서 나오지 않게)
+  const dis = shuffle(OPPOSITES.filter((_, k) => k !== i))
+    .slice(0, 2)
+    .map((p) => pick(p))
+  return {
+    kind: 'opposite',
+    show: { emoji: q.emoji, text: q.word },
+    prompt: `'${q.word}'의 반대말은 무엇일까요?`,
+    say: `${q.word}! ${q.word}의 반대말은 무엇일까?`,
+    choices: shuffle([a, ...dis]).map(txt),
+    answer: a.word,
+    reveal: { emoji: a.emoji, text: a.word, say: `${q.word}, ${a.word}! 뜻이 반대예요.` },
+  }
+}
+
+/** 쌍자음 찾기: 쌍기역 → ㄲ (보기는 ㄱ·ㄲ·ㅋ 처럼 소리가 비슷한 묶음) */
+function makeDouble(c: string): HQuestion {
+  const name = CONSONANT_NAME[c]
+  const triad = SOUND_TRIADS.find((t) => t.includes(c))!
+  // 이 자음이 들어간 낱말 (어디에 있어도 돼요: 토끼의 끼)
+  const ex = [...WORDS, ...BATCHIM_WORDS].find((w) => [...w.word].some((ch) => decompose(ch)?.cho === c))
+  const at = ex ? [...ex.word].find((ch) => decompose(ch)?.cho === c)! : ''
+  return {
+    kind: 'double',
+    show: { listen: true },
+    prompt: '잘 듣고 맞는 자음을 골라요.',
+    say: `${name}! ${name}${eulReul(name)} 찾아요.`,
+    choices: shuffle(triad).map((x) => ({ id: x, text: x, name: CONSONANT_NAME[x] })),
+    answer: c,
+    reveal: ex
+      ? { emoji: ex.emoji, text: c, say: `${name}! ${ex.word}의 ${at}` }
+      : { text: c, say: `${name}!` },
+  }
+}
+
+/** 문장 읽기: '강아지가 자요'를 읽고 그림 고르기 (누가·무엇을 하나만 다른 그림이 보기) */
+function makeSentence(wi: number, di: number): HQuestion {
+  const who = SENT_WHO[wi]
+  const act = SENT_DO[di]
+  const sentence = `${who.word}${iGaW(who.word)} ${act.say}`
+  const otherDo = pick(SENT_DO.filter((_, k) => k !== di))
+  const otherWho = pick(SENT_WHO.filter((_, k) => k !== wi))
+  const card = (w: Word, d: (typeof SENT_DO)[number]): Choice => ({ id: `${w.word}|${d.say}`, emoji: `${w.emoji}${d.emoji}`, name: `${d.adj} ${w.word}`, wide: true })
+  return {
+    kind: 'sentence',
+    show: { text: sentence },
+    prompt: '문장을 읽고 맞는 그림을 골라요.',
+    say: '문장을 읽고 맞는 그림을 골라요.',
+    choices: shuffle([card(who, act), card(who, otherDo), card(otherWho, act)]),
+    answer: `${who.word}|${act.say}`,
+    reveal: { emoji: `${who.emoji}${act.emoji}`, say: `${sentence}! 잘 읽었어요.` },
+  }
+}
+
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
+  if (kind === 'double') {
+    // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로
+    const doubles = shuffle(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ'])
+    const rest = shuffle(['ㄱ', 'ㅋ', 'ㄷ', 'ㅌ', 'ㅂ', 'ㅍ', 'ㅈ', 'ㅊ'])
+    const keys = shuffle([...doubles, ...rest.slice(0, Math.max(0, count - doubles.length))]).slice(0, count)
+    return keys.map(makeDouble)
+  }
+  if (kind === 'sentence') {
+    const combos = shuffle(SENT_WHO.flatMap((_, w) => SENT_DO.map((_, d) => [w, d])))
+    // 같은 동물이 이어서 나오지 않게 골고루
+    const out: number[][] = []
+    for (const c of combos) {
+      if (out.some((o) => o[0] === c[0] || o[1] === c[1]) && out.length < SENT_WHO.length) continue
+      out.push(c)
+      if (out.length === count) break
+    }
+    for (const c of combos) {
+      if (out.length >= count) break
+      if (!out.includes(c)) out.push(c)
+    }
+    return out.map(([w, d]) => makeSentence(w, d))
+  }
+  if (kind === 'vowel') {
+    const keys = shuffle(EASY_VOWELS)
+    while (keys.length < count) keys.push(pick(EASY_VOWELS))
+    return keys.slice(0, count).map(makeVowel)
+  }
+  if (kind === 'opposite') {
+    const idx = shuffle(OPPOSITES.map((_, i) => i))
+    while (idx.length < count) idx.push(Math.floor(Math.random() * OPPOSITES.length))
+    return idx.slice(0, count).map((i) => makeOpposite(i, Math.random() < 0.5))
+  }
   if (kind === 'batchim') {
     const list = shuffle(BATCHIM_WORDS)
     while (list.length < count) list.push(pick(BATCHIM_WORDS))
