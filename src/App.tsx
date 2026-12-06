@@ -38,6 +38,9 @@ import { Hidden } from './little/Hidden'
 import { Maze } from './little/Maze'
 import { Puzzle } from './little/Puzzle'
 import { Quiz } from './little/Quiz'
+import { Bubbles } from './little/Bubbles'
+import { Piano } from './little/Piano'
+import { Dots } from './little/Dots'
 import { HangulMenu } from './hangul/HangulMenu'
 import { ChoiceGame } from './components/ChoiceGame'
 import { HANGUL_KINDS, makeHangulRound, type HangulKind } from './hangul/questions'
@@ -498,6 +501,9 @@ export default function App() {
       if (screen.kind === 'hidden') return <Hidden key={screen.round} onBack={toRoom} onDone={done} />
       if (screen.kind === 'maze') return <Maze key={screen.round} onBack={toRoom} onDone={done} />
       if (screen.kind === 'puzzle') return <Puzzle key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'bubbles') return <Bubbles key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'piano') return <Piano key={screen.round} onBack={toRoom} onDone={done} />
+      if (screen.kind === 'dots') return <Dots key={screen.round} onBack={toRoom} onDone={done} />
       return <Quiz key={screen.round} kind={screen.kind} onBack={toRoom} onDone={done} />
     }
     case 'little-done':

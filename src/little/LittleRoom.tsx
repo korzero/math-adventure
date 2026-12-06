@@ -6,18 +6,41 @@ import { speak } from '../lib/speech'
 import type { Little } from '../lib/storage'
 import { QUIZ_INFO, type QuizKind } from './info'
 
-export type LittleKind = 'coloring' | 'memory' | 'hidden' | 'maze' | 'puzzle' | QuizKind
+export type LittleKind = 'coloring' | 'memory' | 'hidden' | 'maze' | 'puzzle' | 'bubbles' | 'piano' | 'dots' | QuizKind
 
 export const STAMPS_PER_BOARD = 10
 const STAMP_FACES = ['🐶', '🦖', '🚗', '🐰', '🦕', '🚒', '🐻', '🐢', '🚌', '🦁']
 
-const GAMES: { kind: LittleKind; emoji: string; title: string; say: string }[] = [
-  { kind: 'coloring', emoji: '🎨', title: '색칠놀이', say: '색칠놀이! 그림을 골라 예쁘게 칠해요.' },
-  ...(['colors', 'shapes', 'animals', 'count', 'shadow'] as QuizKind[]).map((k) => ({ kind: k, ...QUIZ_INFO[k] })),
-  { kind: 'memory', emoji: '🃏', title: '짝 맞추기', say: '짝 맞추기! 같은 그림을 찾아요.' },
-  { kind: 'hidden', emoji: '🔎', title: '숨은 그림 찾기', say: '숨은 그림 찾기! 그림 속에 숨은 친구를 찾아요.' },
-  { kind: 'maze', emoji: '🌀', title: '미로 찾기', say: '미로 찾기! 손가락으로 길을 따라가요.' },
-  { kind: 'puzzle', emoji: '🧩', title: '조각 퍼즐', say: '조각 퍼즐! 조각을 맞춰 그림을 완성해요.' },
+type Group = 'make' | 'look' | 'listen' | 'think'
+const SECTIONS: { group: Group; label: string }[] = [
+  { group: 'make', label: '🎨 만들고 놀기' },
+  { group: 'look', label: '👀 보고 찾기' },
+  { group: 'listen', label: '👂 듣고 찾기' },
+  { group: 'think', label: '🍎 세고 견주기' },
+]
+
+const quiz = (k: QuizKind, group: Group) => ({ kind: k, group, ...QUIZ_INFO[k] })
+const GAMES: { kind: LittleKind; emoji: string; title: string; say: string; group: Group }[] = [
+  { kind: 'coloring', emoji: '🎨', title: '색칠놀이', say: '색칠놀이! 그림을 골라 예쁘게 칠해요.', group: 'make' },
+  { kind: 'bubbles', emoji: '🫧', title: '비눗방울', say: '비눗방울! 둥실둥실 비눗방울을 톡 터뜨려요.', group: 'make' },
+  { kind: 'piano', emoji: '🎹', title: '동물 피아노', say: '동물 피아노! 건반을 눌러 노래를 쳐요.', group: 'make' },
+  { kind: 'dots', emoji: '✏️', title: '점 잇기', say: '점 잇기! 숫자 차례로 점을 이으면 그림이 나와요.', group: 'make' },
+  { kind: 'maze', emoji: '🌀', title: '미로 찾기', say: '미로 찾기! 손가락으로 길을 따라가요.', group: 'make' },
+  { kind: 'puzzle', emoji: '🧩', title: '조각 퍼즐', say: '조각 퍼즐! 조각을 맞춰 그림을 완성해요.', group: 'make' },
+  quiz('colors', 'look'),
+  quiz('shapes', 'look'),
+  quiz('shadow', 'look'),
+  quiz('odd', 'look'),
+  { kind: 'hidden', emoji: '🔎', title: '숨은 그림 찾기', say: '숨은 그림 찾기! 그림 속에 숨은 친구를 찾아요.', group: 'look' },
+  { kind: 'memory', emoji: '🃏', title: '짝 맞추기', say: '짝 맞추기! 같은 그림을 찾아요.', group: 'look' },
+  quiz('animals', 'listen'),
+  quiz('vehicles', 'listen'),
+  quiz('words', 'listen'),
+  quiz('body', 'listen'),
+  quiz('count', 'think'),
+  quiz('more', 'think'),
+  quiz('size', 'think'),
+  quiz('feed', 'think'),
 ]
 
 function StampBoard({ stamps, fresh = false }: { stamps: number; fresh?: boolean }) {
@@ -38,20 +61,27 @@ export function LittleRoom({ little, onBack, onPick }: { little: Little; onBack:
       <TopBar onBack={onBack} backIcon="🏠">
         <h2 className="screen-title">🧸 꼬마 놀이방</h2>
       </TopBar>
-      <div className="little-cards">
-        {GAMES.map((g) => (
-          <button
-            key={g.kind}
-            className={`little-card lc-${g.kind}`}
-            onClick={() => {
-              sfx.tap()
-              speak(g.say)
-              onPick(g.kind)
-            }}
-          >
-            <span className="lc-emoji">{g.emoji}</span>
-            <span className="lc-name">{g.title}</span>
-          </button>
+      <div className="little-sections">
+        {SECTIONS.map((sec) => (
+          <section key={sec.group}>
+            <h3 className="play-sec-title">{sec.label}</h3>
+            <div className="little-cards">
+              {GAMES.filter((g) => g.group === sec.group).map((g) => (
+                <button
+                  key={g.kind}
+                  className={`little-card lc-${g.kind}`}
+                  onClick={() => {
+                    sfx.tap()
+                    speak(g.say)
+                    onPick(g.kind)
+                  }}
+                >
+                  <span className="lc-emoji">{g.emoji}</span>
+                  <span className="lc-name">{g.title}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
       <div className="stamp-row">
