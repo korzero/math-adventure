@@ -64,7 +64,7 @@ export async function deleteAllClips() {
 }
 
 /** 녹음 시작. stop()을 부르거나 최대 길이가 지나면 Blob으로 끝납니다. */
-export async function startRecording(): Promise<{ stop: () => void; done: Promise<Blob> }> {
+export async function startRecording(maxSeconds = MAX_SECONDS): Promise<{ stop: () => void; done: Promise<Blob> }> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
   const rec = new MediaRecorder(stream)
   const chunks: Blob[] = []
@@ -76,7 +76,7 @@ export async function startRecording(): Promise<{ stop: () => void; done: Promis
     }
   })
   rec.start()
-  const timer = window.setTimeout(() => rec.state === 'recording' && rec.stop(), MAX_SECONDS * 1000)
+  const timer = window.setTimeout(() => rec.state === 'recording' && rec.stop(), maxSeconds * 1000)
   return {
     stop: () => {
       clearTimeout(timer)

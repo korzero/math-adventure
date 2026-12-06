@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
 import { iGa } from '../game/korean'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 import { pick, shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -147,7 +147,7 @@ function Board({ set, puzzle, first, isLast, onDone }: { set: string[][]; puzzle
       if (!rest.length) {
         sfx.correct()
         confetti({ particleCount: 110, spread: 80, origin: { y: 0.7 } })
-        speak(`${pick(PRAISE)} 모든 줄에 친구들이 하나씩 들어갔어요.`)
+        speak(`${cheer()} 모든 줄에 친구들이 하나씩 들어갔어요.`)
       } else {
         sfx.pop()
         speak(name(v), 1.05)

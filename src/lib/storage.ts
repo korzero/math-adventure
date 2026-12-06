@@ -1,3 +1,4 @@
+import type { ChoiceQuestion } from '../game/choice'
 import type { Op, WorldId } from '../game/data'
 
 /** 문제 하나를 푼 기록 */
@@ -24,6 +25,7 @@ export interface Settings {
   voicePraise: boolean // 녹음한 칭찬 틀기
   roundSize: number // 한 판 문제 수
   voice: string // 읽어 주는 목소리(voiceURI). 비어 있으면 기기 설정 그대로
+  childName: string // 아이 이름 (내 이름 쓰기, 칭찬할 때 불러 주기). 비어 있으면 안 씀
 }
 
 export type ShopSlot = 'buddy' | 'hat' | 'deco' | 'bg'
@@ -63,7 +65,18 @@ export interface Progress {
   /** 오늘의 낱말로 모은 낱말(모은 순서)과 마지막으로 받은 날 */
   words: string[]
   wordDate: string
+  /** 한글 놀이·놀이터에서 틀린 문제 (보기를 골라 푸는 놀이만). 다시 하기에서 맞히면 빠져요 */
+  missed: Missed[]
+  /** 오늘의 도전을 끝낸 날 */
+  challengeDays: string[]
 }
+
+export type MissedArea = 'think' | 'hangul'
+export interface Missed {
+  area: MissedArea
+  q: ChoiceQuestion
+}
+export const MAX_MISSED = 40
 
 export const ROUND_SIZES = [5, 8, 10]
 
@@ -79,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voicePraise: true,
   roundSize: 10,
   voice: '',
+  childName: '',
 }
 
 export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress => ({
@@ -96,6 +110,8 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   think: {},
   words: [],
   wordDate: '',
+  missed: [],
+  challengeDays: [],
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -135,6 +151,7 @@ export function normalizeProgress(raw: unknown): Progress {
       timeLimit: num(settings.timeLimit, 0),
       voicePraise: settings.voicePraise !== false,
       voice: str(settings.voice) ? (settings.voice as string).slice(0, 300) : '',
+      childName: str(settings.childName) ? cleanName(settings.childName as string) : '',
       roundSize: ROUND_SIZES.includes(settings.roundSize as number) ? (settings.roundSize as number) : base.settings.roundSize,
     },
     shop: {
@@ -152,8 +169,40 @@ export function normalizeProgress(raw: unknown): Progress {
     think: kindStats(raw.think),
     words: [...new Set(arr<string>(raw.words, str))],
     wordDate: str(raw.wordDate) ? (raw.wordDate as string) : '',
+    missed: arr<Missed>(raw.missed, isMissed).slice(-MAX_MISSED * 2),
+    challengeDays: arr<string>(raw.challengeDays, str).slice(-MAX_GOAL_DAYS),
   }
 }
+
+/** 저장된 틀린 문제가 보기를 골라 푸는 문제 모양인지 */
+function isMissed(x: unknown): boolean {
+  if (!isObj(x) || (x.area !== 'think' && x.area !== 'hangul') || !isObj(x.q)) return false
+  const q = x.q
+  return (
+    str(q.kind) && str(q.prompt) && str(q.say) && str(q.answer) && isObj(q.show) && isObj(q.reveal) &&
+    Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.every((c) => isObj(c) && str(c.id) && str(c.name)) &&
+    q.choices.some((c) => (c as { id: string }).id === q.answer)
+  )
+}
+
+/** 틀린 문제를 더해요 (같은 문제는 한 번만, 영역마다 최근 것만) */
+export function addMissed(list: Missed[], area: MissedArea, qs: ChoiceQuestion[]): Missed[] {
+  const key = (q: ChoiceQuestion) => q.kind + q.say + q.answer
+  const keys = new Set(qs.map(key))
+  const kept = list.filter((m) => m.area !== area || !keys.has(key(m.q)))
+  const mine = [...kept.filter((m) => m.area === area), ...qs.map((q) => ({ area, q }))].slice(-MAX_MISSED)
+  return [...kept.filter((m) => m.area !== area), ...mine]
+}
+
+/** 다시 하기에서 맞힌 문제를 빼요 */
+export function removeMissed(list: Missed[], area: MissedArea, qs: ChoiceQuestion[]): Missed[] {
+  const key = (q: ChoiceQuestion) => q.kind + q.say + q.answer
+  const done = new Set(qs.map(key))
+  return list.filter((m) => m.area !== area || !done.has(key(m.q)))
+}
+
+/** 아이 이름: 한글·영문만, 6글자까지 (입력 중인 낱자 ㅅ·ㅣ도 받아 둬요) */
+export const cleanName = (s: string) => s.replace(/[^가-힣ㄱ-ㅣa-zA-Z]/g, '').slice(0, 6)
 
 /** 놀이 종류별 기록: 푼 문제 수, 처음에 바로 맞힌 수 */
 function kindStats(raw: unknown): Record<string, { n: number; ok: number }> {

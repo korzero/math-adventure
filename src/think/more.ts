@@ -137,7 +137,7 @@ const READ_UNITS: { unit: string; emoji: string; native: boolean; nums: number[]
   { unit: '시', emoji: '⏰', native: true, nums: [1, 2, 3, 4, 5, 7, 8, 9, 10], what: '시계' },
   { unit: '권', emoji: '📚', native: true, nums: [2, 3, 4, 5, 6], what: '책' },
   { unit: '층', emoji: '🏢', native: false, nums: [2, 3, 4, 5, 7, 8, 9], what: '엘리베이터' },
-  { unit: '월', emoji: '📅', native: false, nums: [1, 2, 3, 4, 5, 7, 8, 9, 11, 12], what: '달력', glue: true },
+  { unit: '월', emoji: '🗓️', native: false, nums: [1, 2, 3, 4, 5, 7, 8, 9, 11, 12], what: '달력', glue: true },
   { unit: '분', emoji: '⏱️', native: false, nums: [5, 10, 20, 30], what: '시간' },
   { unit: '원', emoji: '🪙', native: false, nums: [10, 50], what: '동전' },
   { unit: '학년', emoji: '🎒', native: false, nums: [1, 2, 3, 4, 5], what: '학교' },

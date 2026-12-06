@@ -3,9 +3,12 @@ import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
 import { allReviewFacts, levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
 import { HANGUL_KINDS } from '../hangul/questions'
+import { BOOKS } from '../hangul/books'
+import { BOOK_MAX_SECONDS, deleteBookClip, loadBookClips, pageKey, saveBookClip } from '../lib/bookVoice'
 import { THINK_KINDS } from '../think/questions'
 import { koreanVoices, onVoicesChanged, speak, voiceQuality } from '../lib/speech'
 import {
+  cleanName,
   dateKey,
   exportBackup,
   goalStreak,
@@ -209,6 +212,20 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
 
         <section className="p-card">
           <h3>설정</h3>
+          <label className="setting name-field">
+            <span>아이 이름</span>
+            <input
+              type="text"
+              value={settings.childName}
+              maxLength={6}
+              placeholder="예: 시우"
+              autoComplete="off"
+              onChange={(e) => onSettings({ ...settings, childName: cleanName(e.target.value) })}
+            />
+          </label>
+          <p className="p-note setting-note">
+            이름을 넣으면 한글 놀이의 &lsquo;내 이름 쓰기&rsquo;에서 이름을 따라 쓰고, 칭찬할 때 가끔 이름을 불러 줍니다. 이 기기에만 저장됩니다.
+          </p>
           <Seg
             label="하루 목표"
             value={settings.dailyGoal}
@@ -247,6 +264,8 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
         <VoicePicker value={settings.voice} onChange={(voice) => onSettings({ ...settings, voice })} />
 
         <VoiceSection />
+
+        <BookVoiceSection />
 
         <BackupSection progress={progress} onRestore={onRestore} />
 
@@ -536,3 +555,73 @@ function KindStats({
     </section>
   )
 }
+
+/** 그림책 녹음: 보호자가 쪽마다 읽어 녹음하면, 아이가 그림책 읽기에서 그 목소리로 들어요 */
+function BookVoiceSection() {
+  const [bi, setBi] = useState(0)
+  const [clips, setClips] = useState<Record<string, string>>({})
+  const [rec, setRec] = useState<{ key: string; stop: () => void } | null>(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    void loadBookClips().then(setClips)
+  }, [])
+  const book = BOOKS[bi]
+  const rows = [{ p: -1, text: `${book.title} (표지)` }, ...book.pages.map((pg, p) => ({ p, text: pg.text }))]
+
+  const start = async (key: string) => {
+    setErr('')
+    try {
+      const r = await startRecording(BOOK_MAX_SECONDS)
+      setRec({ key, stop: r.stop })
+      const blob = await r.done
+      setRec(null)
+      setClips(await saveBookClip(key, blob))
+    } catch {
+      setRec(null)
+      setErr('마이크를 쓸 수 없어요. 아이패드 설정에서 Safari의 마이크 권한을 확인해 주세요.')
+    }
+  }
+
+  return (
+    <section className="p-card">
+      <h3>그림책 녹음</h3>
+      <p className="p-note top">
+        한글 놀이의 &lsquo;그림책 읽기&rsquo;를 엄마·아빠 목소리로 들려줄 수 있어요. 쪽마다 최대 {BOOK_MAX_SECONDS}초까지 녹음하고, 녹음하지 않은 쪽은
+        읽어 주는 목소리로 읽어요. 녹음은 이 기기에만 저장되고 백업 파일에는 들어가지 않습니다.
+      </p>
+      <div className="book-pick">
+        {BOOKS.map((b, i) => (
+          <button key={b.title} className={i === bi ? 'on' : ''} onClick={() => setBi(i)}>
+            {b.cover} {b.title}
+            {[-1, 0, 1, 2, 3].every((p) => clips[pageKey(b.title, p)]) ? ' ✅' : ''}
+          </button>
+        ))}
+      </div>
+      {!canRecord() && <p className="p-note">이 브라우저는 녹음을 지원하지 않아요.</p>}
+      {err && <p className="p-error">{err}</p>}
+      <ul className="clips book-pages">
+        {rows.map(({ p, text }) => {
+          const key = pageKey(book.title, p)
+          const url = clips[key]
+          return (
+            <li key={key}>
+              <span className="bp-text">{text}</span>
+              {rec?.key === key ? (
+                <button className="rec-btn recording" onClick={() => rec.stop()}>
+                  ⏹ 멈추기
+                </button>
+              ) : (
+                <button className="rec-btn small" disabled={!canRecord() || !!rec} onClick={() => void start(key)}>
+                  🎙️ {url ? '다시' : '녹음'}
+                </button>
+              )}
+              {url && <button onClick={() => void playClip(url)}>▶ 듣기</button>}
+              {url && <ConfirmButton label="삭제" confirm="한 번 더" onConfirm={() => void deleteBookClip(key).then(setClips)} />}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+

@@ -1,4 +1,5 @@
 import { eulReul, hasBatchim, iGa as iGaW } from '../game/korean'
+import { riddleRound } from './fun'
 import { pick, shuffle } from '../game/questions'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
@@ -21,16 +22,19 @@ import {
 } from './hangul'
 import { makeMoreHangulRound, type MoreHangulKind } from './more'
 import { makeExtraHangulRound, type ExtraHangulKind } from './extra'
+import { makePlusHangulRound, PLUS_HANGUL_MAKERS, type PlusHangulKind } from './plus'
 
 export type HangulKind =
   | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
-  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book'
+  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book' | 'riddle' | 'myname' | PlusHangulKind
 
 export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
+  { kind: 'myname', emoji: '📛', title: '내 이름 쓰기', desc: '내 이름 따라 쓰기', say: '내 이름 쓰기! 내 이름을 따라 써 봐요.', easy: true },
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
   { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
   { kind: 'vowel', emoji: '🅰️', title: '모음 듣고 찾기', desc: '아 → ㅏ', say: '모음 듣고 찾기! 소리를 듣고 모음을 찾아요.', easy: true },
   { kind: 'syllable', emoji: '🎵', title: '글자 듣고 찾기', desc: '나 → 나', say: '글자 듣고 찾기! 소리를 듣고 글자를 찾아요.', easy: true },
+  { kind: 'abc', emoji: '🔤', title: '가나다 순서', desc: 'ㄱ ㄴ ? ㄹ', say: '가나다 순서! 자음, 모음, 글자의 차례를 알아봐요.', easy: true },
   { kind: 'write', emoji: '✍️', title: '한글 따라 쓰기', desc: 'ㄱ·ㅏ·가 쓰기', say: '한글 따라 쓰기! 손가락으로 글자를 따라 써요.', easy: true },
   { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
   { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
@@ -47,6 +51,10 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'chain', emoji: '🚂', title: '끝말잇기', desc: '기차 → 차표', say: '끝말잇기! 끝 글자로 시작하는 낱말을 찾아요.' },
   { kind: 'diphthong', emoji: '🍎', title: '어려운 모음', desc: 'ㅘ·ㅝ·ㅢ·ㅐ', say: '어려운 모음! 사과의 과, 의자의 의를 찾아요.' },
   { kind: 'story', emoji: '🎞️', title: '이야기 순서', desc: '무엇이 먼저일까?', say: '이야기 순서! 그림을 일어난 차례대로 놓아요.' },
+  { kind: 'counter', emoji: '🧮', title: '세는 말', desc: '연필 한 자루', say: '세는 말! 연필은 한 자루, 책은 한 권. 알맞은 세는 말을 골라요.' },
+  { kind: 'category', emoji: '🧺', title: '낱말 무리', desc: '사과·포도는 과일', say: '낱말 무리! 낱말을 무리로 묶고, 다른 하나를 찾아요.' },
+  { kind: 'honor', emoji: '🙇', title: '높임말', desc: '밥 → 진지', say: '높임말! 할머니, 할아버지, 선생님께는 높여서 말해요.' },
+  { kind: 'riddle', emoji: '🕵️', title: '수수께끼', desc: '나는 누구일까?', say: '수수께끼! 잘 듣고 나는 누구인지 맞혀요.' },
   { kind: 'book', emoji: '📖', title: '그림책 읽기', desc: '읽고 답해요', say: '그림책 읽기! 그림책을 함께 읽고, 물음에 답해요.' },
   { kind: 'arrange', emoji: '🗂️', title: '문장 만들기', desc: '낱말 카드 놓기', say: '문장 만들기! 문장을 듣고 낱말 카드를 차례로 놓아요.' },
   { kind: 'punct', emoji: '❓', title: '문장 부호', desc: '. ? ! 고르기', say: '문장 부호! 문장 끝에 마침표, 물음표, 느낌표 중 알맞은 것을 골라요.' },
@@ -378,6 +386,8 @@ function makeSentence(wi: number, di: number): HQuestion {
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
   if (kind === 'liaison' || kind === 'punct' || kind === 'manners' || kind === 'listenstory') return makeExtraHangulRound(kind, count)
+  if (kind === 'riddle') return riddleRound(count)
+  if (kind in PLUS_HANGUL_MAKERS) return makePlusHangulRound(kind as PlusHangulKind, count)
   if (kind === 'double') {
     // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로
     const doubles = shuffle(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ'])
@@ -458,3 +468,5 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   return words.map((x) => make(kind, x))
 }
 
+/** 보기를 골라 푸는 놀이가 아닌 것 (따라 쓰기·받아쓰기·카드 놓기·그림책) */
+export const CUSTOM_HANGUL: HangulKind[] = ['write', 'dictation', 'arrange', 'story', 'book', 'myname']

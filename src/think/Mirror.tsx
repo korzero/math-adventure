@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
-import { pick, shuffle } from '../game/questions'
+import { cheer } from '../game/phrases'
+import { shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 
@@ -91,7 +91,7 @@ function Picture({ pic, first, isLast, onDone }: { pic: (typeof PICTURES)[number
       if (all.length === todo.length) {
         sfx.correct()
         confetti({ particleCount: 110, spread: 80, origin: { y: 0.7 } })
-        speak(`${pick(PRAISE)} 거울처럼 똑같은 ${pic.name}!`)
+        speak(`${cheer()} 거울처럼 똑같은 ${pic.name}!`)
       } else sfx.pop()
       return
     }

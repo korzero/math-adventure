@@ -9,9 +9,11 @@ interface Props {
   onBack: () => void
   onPick: (k: HangulKind) => void
   onWord: () => void
+  reviewCount: number
+  onReview: () => void
 }
 
-export function HangulMenu({ stars, newWord, onBack, onPick, onWord }: Props) {
+export function HangulMenu({ stars, newWord, onBack, onPick, onWord, reviewCount, onReview }: Props) {
   return (
     <div className="screen hangul-menu">
       <TopBar onBack={onBack} backIcon="🏠" stars={stars}>
@@ -28,6 +30,18 @@ export function HangulMenu({ stars, newWord, onBack, onPick, onWord }: Props) {
         >
           📅 오늘의 낱말 {newWord ? <b>새 낱말!</b> : <span>📦 낱말 상자</span>}
         </button>
+        {reviewCount > 0 && (
+          <button
+            className="review-banner"
+            onClick={() => {
+              sfx.tap()
+              speak('틀렸던 문제를 다시 해 볼까?')
+              onReview()
+            }}
+          >
+            🔁 틀린 문제 다시 하기 <b>{reviewCount}</b>
+          </button>
+        )}
         {[
           { label: '🌱 처음 해요', list: HANGUL_KINDS.filter((k) => k.easy) },
           { label: '🌳 더 해 봐요', list: HANGUL_KINDS.filter((k) => !k.easy) },

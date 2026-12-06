@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
 import { nativeNum } from '../game/korean'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 import { pick, rand, shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -113,7 +113,7 @@ export function SpotDiff({ onBack, onFinish }: Props) {
     const all = [...results, ok]
     setResults(all)
     confetti({ particleCount: 110, spread: 90, origin: { y: 0.6 } })
-    speak(`${pick(PRAISE)} 다른 곳을 모두 찾았어요!`)
+    speak(`${cheer()} 다른 곳을 모두 찾았어요!`)
     later(() => {
       if (idx + 1 >= DIFFS.length) {
         onFinish(all)

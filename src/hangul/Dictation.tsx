@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
 import { eulReul } from '../game/korean'
-import { PRAISE } from '../game/phrases'
-import { pick } from '../game/questions'
+import { cheer } from '../game/phrases'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
@@ -86,7 +85,7 @@ function Word({ item, isLast, voicePraise, onDone }: { item: Item; isLast: boole
         confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } })
         const clip = voicePraise && mistakes === 0 ? maybePraiseClip() : null
         if (clip) void playClip(clip).then(() => speak(`${w}!`))
-        else speak(`${pick(PRAISE)} ${w}!`)
+        else speak(`${cheer()} ${w}!`)
       } else speak(t, 1.05)
     } else {
       sfx.wrong()

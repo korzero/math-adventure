@@ -41,7 +41,11 @@ export interface ChoiceQuestion {
     passage?: string // 들려줄 이야기
     sentence?: { text: string; mark: string } // 문장 부호 (끝에 빈칸)
     hands?: number[] // 손마다 펴진 손가락 수 (손가락 수)
+    stack?: number[][] // 쌓기나무: 뒷줄부터, 칸마다 높이
+    dice?: number[] // 주사위 눈
+    seesaw?: { left: number[]; right: number[]; emoji: string } // 시소 양쪽 무더기 (-1은 ?)
     handsMax?: boolean // 접힌 손가락도 또렷하게 (열이 되려면)
+    graph?: { title: string; rows: { emoji: string; name: string; count: number }[]; ask?: string[] } // 그림그래프 (ask: 눈여겨볼 줄)
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말
@@ -49,6 +53,8 @@ export interface ChoiceQuestion {
   answer: string
   /** 맞힌 뒤 보여 줄 그림·낱말과 읽어 줄 말 */
   reveal: { emoji?: string; text?: string; say: string }
+  /** 'stack': 긴 문장 보기를 위아래로 쌓아요 */
+  layout?: 'stack'
 }
 
 /** 길이 재기 단위: size는 작은 칸 몇 개 길이인지 */

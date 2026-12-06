@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 import { pick, rand, shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -82,7 +82,7 @@ export function NumberOrder({ onBack, onFinish }: Props) {
     const all = [...results, mistakes <= 2]
     setResults(all)
     confetti({ particleCount: 110, spread: 90, origin: { y: 0.6 } })
-    speak(`${pick(PRAISE)} ${size}까지 ${took}초 만에 다 눌렀어요!`)
+    speak(`${cheer()} ${size}까지 ${took}초 만에 다 눌렀어요!`)
     later(() => {
       if (level + 1 >= SIZES.length) {
         onFinish(all)

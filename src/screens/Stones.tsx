@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { MINI_LEVELS, type WorldId } from '../game/data'
-import { answerOf, countWord, equationSpeech, factKey, pick, rand, type Fact } from '../game/questions'
+import { answerOf, countWord, equationSpeech, factKey, rand, type Fact } from '../game/questions'
 import { TopBar } from '../components/TopBar'
 import { speak, stopSpeaking } from '../lib/speech'
 import { sfx } from '../lib/sound'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { dateKey, type Attempt } from '../lib/storage'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 
 const STONES = Array.from({ length: 11 }, (_, i) => i)
 
@@ -96,7 +96,7 @@ export function Stones({ world, voicePraise, count, onBack, onFinish }: Props) {
       confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } })
       const clip = voicePraise ? maybePraiseClip() : null
       if (clip) void playClip(clip).then(() => speak(`${equationSpeech(f)}!`))
-      else speak(`${pick(PRAISE)} ${equationSpeech(f)}!`)
+      else speak(`${cheer()} ${equationSpeech(f)}!`)
     }, f.b * 650 + 500)
   }
 

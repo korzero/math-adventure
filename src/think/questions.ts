@@ -5,16 +5,22 @@ import { nativeNum, pick, rand, shuffle } from '../game/questions'
 import { makeMoreRound, MORE_MAKERS, type MoreKind } from './more'
 import { EXTRA_MAKERS, makeExtraRound, type ExtraKind } from './extra'
 import { makeSixRound, SIX_MAKERS, type SixKind } from './six'
+import { makeSevenRound, SEVEN_MAKERS, type SevenKind } from './seven'
+import { EIGHT_MAKERS, makeEightRound, type EightKind } from './eight'
 
-export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | SixKind | CustomThink
+export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | SixKind | SevenKind | EightKind | CustomThink
 /** 보기 고르기가 아니라 따로 만든 화면으로 하는 생각 놀이 */
-export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice'
-export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice']
+export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice' | 'code' | 'versus' | 'tangram' | 'routine' | 'tictac'
+export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice', 'code', 'versus', 'tangram', 'routine', 'tictac']
 
 /** 놀이터 묶음 */
 export type PlayGroup = 'play' | 'number' | 'shape' | 'life'
 
 export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc: string; say: string; group: PlayGroup }[] = [
+  { kind: 'compare', emoji: '🐊', title: '수 크기 비교', desc: '34 < 43', say: '수 크기 비교! 악어 입은 큰 수 쪽으로 벌려요. 어느 수가 더 클까요?', group: 'number' },
+  { kind: 'graph', emoji: '📊', title: '그래프 읽기', desc: '가장 많은 것은?', say: '그래프 읽기! 그림그래프를 보고 가장 많은 것, 몇 명 더 많은지 알아봐요.', group: 'number' },
+  { kind: 'dice2', emoji: '🎯', title: '주사위 더하기', desc: '눈을 한눈에', say: '주사위 더하기! 주사위 눈을 한눈에 알아보고 더해 봐요.', group: 'number' },
+  { kind: 'seesaw', emoji: '⚖️', title: '시소 균형', desc: '3 + □ = 5', say: '시소 균형! 시소가 똑바로 되려면 몇 개를 놓아야 할까요?', group: 'number' },
   { kind: 'fingers', emoji: '✋', title: '손가락 수', desc: '다섯하고 몇?', say: '손가락 수! 펴진 손가락이 몇 개인지 세어 봐요.', group: 'number' },
   { kind: 'tens', emoji: '🧮', title: '십 묶음 세기', desc: '열 개씩 묶어 세요', say: '십 묶음 세기! 열 개 묶음과 낱개를 세어 모두 몇인지 맞혀요.', group: 'number' },
   { kind: 'hundred', emoji: '💯', title: '100판', desc: '1 큰 수·10 큰 수', say: '백판! 수 배열판에서 빈칸에 들어갈 수를 찾아요.', group: 'number' },
@@ -26,6 +32,8 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'share', emoji: '🍬', title: '똑같이 나누기', desc: '사이좋게 나눠요', say: '똑같이 나누기! 친구들과 똑같이 나누면 한 명이 몇 개씩 가질까?', group: 'number' },
   { kind: 'pattern', emoji: '🧩', title: '규칙 찾기', desc: '다음에 올 것은?', say: '규칙 찾기! 다음에 무엇이 올지 찾아요.', group: 'number' },
   { kind: 'plane', emoji: '🔷', title: '평면 모양', desc: '네모·세모·동그라미', say: '평면 모양! 네모, 세모, 동그라미 모양을 찾아요.', group: 'shape' },
+  { kind: 'blocks', emoji: '🧱', title: '쌓기나무 세기', desc: '가려진 것도 세요', say: '쌓기나무 세기! 쌓기나무가 모두 몇 개인지 세어 봐요.', group: 'shape' },
+  { kind: 'tangram', emoji: '🔶', title: '모양 조각 맞추기', desc: '세모·네모로 그림', say: '모양 조각 맞추기! 세모와 네모 조각으로 그림을 완성해요.', group: 'shape' },
   { kind: 'solid', emoji: '📦', title: '입체 모양', desc: '상자·둥근기둥·공', say: '입체 모양! 상자 모양, 둥근기둥 모양, 공 모양을 찾아요.', group: 'shape' },
   { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.', group: 'shape' },
   { kind: 'ruler', emoji: '📎', title: '길이 재기', desc: '클립 몇 개?', say: '길이 재기! 클립으로 길이를 재어 봐요.', group: 'shape' },
@@ -36,8 +44,17 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'week', emoji: '📅', title: '요일 놀이', desc: '월 화 수 목 금', say: '요일 놀이! 요일 순서를 알아봐요.', group: 'life' },
   { kind: 'season', emoji: '🍁', title: '계절과 달', desc: '봄·여름·가을·겨울', say: '계절과 달! 계절 순서와 달 순서를 알아봐요.', group: 'life' },
   { kind: 'feel', emoji: '😊', title: '마음 알기', desc: '기뻐요·슬퍼요', say: '마음 알기! 얼굴과 일을 보고 어떤 마음인지 알아봐요.', group: 'life' },
+  { kind: 'routine', emoji: '🌞', title: '생활 순서', desc: '손 씻기·이 닦기', say: '생활 순서! 손 씻기, 이 닦기처럼 하는 차례를 맞혀요.', group: 'life' },
+  { kind: 'science', emoji: '🔬', title: '과학 놀이', desc: '뜰까? 붙을까?', say: '과학 놀이! 물에 뜰까, 자석에 붙을까? 궁금한 것을 알아봐요.', group: 'life' },
+  { kind: 'jobs', emoji: '🧑‍🚒', title: '하는 일', desc: '소방관·의사·요리사', say: '하는 일! 소방관, 의사, 요리사는 무슨 일을 할까요?', group: 'life' },
+  { kind: 'korea', emoji: '🇰🇷', title: '우리나라', desc: '설날·추석·한글', say: '우리나라! 설날, 추석, 태극기, 한글을 알아봐요.', group: 'life' },
   { kind: 'safety', emoji: '🚦', title: '안전 놀이', desc: '이럴 땐 어떻게?', say: '안전 놀이! 이럴 때는 어떻게 해야 안전할까요?', group: 'life' },
   { kind: 'nature', emoji: '🐳', title: '동물과 자연', desc: '어디에 살까?', say: '동물과 자연! 동물이 사는 곳과 자라는 모습을 알아봐요.', group: 'life' },
+  { kind: 'tictac', emoji: '⭕', title: '삼목 놀이', desc: '셋을 먼저 이어요', say: '삼목 놀이! 부엉이와 번갈아 놓아서 세 개를 먼저 이으면 이겨요.', group: 'play' },
+  { kind: 'logic', emoji: '🧐', title: '누구일까?', desc: '단서 두 개로 찾기', say: '누구일까? 단서 두 개를 잘 듣고 맞는 친구를 찾아요.', group: 'play' },
+  { kind: 'colormix', emoji: '🎨', title: '색 섞기', desc: '빨강 + 노랑 = ?', say: '색 섞기! 물감 두 가지를 섞으면 무슨 색이 될까요?', group: 'play' },
+  { kind: 'code', emoji: '🤖', title: '코딩 길 찾기', desc: '화살표로 로봇을', say: '코딩 길 찾기! 화살표 카드를 놓아서 로봇을 별까지 데려가요.', group: 'play' },
+  { kind: 'versus', emoji: '⚔️', title: '보호자와 대결', desc: '누가 먼저 맞힐까', say: '보호자와 대결! 엄마 아빠와 누가 먼저 맞히나 겨뤄요.', group: 'play' },
   { kind: 'diff', emoji: '🔍', title: '틀린 그림 찾기', desc: '다른 곳은 어디?', say: '틀린 그림 찾기! 두 그림에서 다른 곳을 찾아요.', group: 'play' },
   { kind: 'order', emoji: '🔢', title: '숫자 차례로', desc: '1부터 빨리빨리', say: '숫자 차례로! 흩어진 숫자를 1부터 차례로 눌러요.', group: 'play' },
   { kind: 'dice', emoji: '🎲', title: '주사위 길 놀이', desc: '부엉이와 시합', say: '주사위 길 놀이! 주사위를 굴려 부엉이보다 먼저 도착해요.', group: 'play' },
@@ -241,7 +258,7 @@ function makeWeek(): ChoiceQuestion {
   const dis = [start + (tomorrow ? -1 : 1), start + (tomorrow ? 2 : -2)]
   return {
     kind: 'week',
-    show: { emoji: '📅', text: `오늘 ${dayName(start)}` },
+    show: { emoji: '🗓️', text: `오늘 ${dayName(start)}` },
     prompt: `오늘이 ${dayName(start)}이면 ${word} 무슨 요일일까요?`,
     say: `오늘이 ${dayName(start)}이면, ${word} 무슨 요일일까?`,
     choices: shuffle([ans, ...dis]).map(dayOpt),
@@ -370,6 +387,8 @@ export function makeThinkRound(kind: ThinkKind, count: number): ChoiceQuestion[]
   if (kind in MORE_MAKERS) return makeMoreRound(kind as MoreKind, count)
   if (kind in EXTRA_MAKERS) return makeExtraRound(kind as ExtraKind, count)
   if (kind in SIX_MAKERS) return makeSixRound(kind as SixKind, count)
+  if (kind in SEVEN_MAKERS) return makeSevenRound(kind as SevenKind, count)
+  if (kind in EIGHT_MAKERS) return makeEightRound(kind as EightKind, count)
   if (kind === 'share') return shareRound(count)
   if (kind === 'measure') return measureRound(count)
   if (kind === 'tens') return tensRound(count)

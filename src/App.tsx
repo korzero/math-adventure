@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ALL_STICKERS, REVIEW_LEVEL, WORLDS, type Level, type Sticker, type World } from './game/data'
-import { pick } from './game/questions'
+import { pick, shuffle } from './game/questions'
 import { allReviewFacts, isMastered, levelName, recommendedLevel, reviewFacts } from './game/stats'
 import {
   addKindStat,
+  addMissed,
   bestKey,
+  removeMissed,
+  type MissedArea,
   dateKey,
   emptyProgress,
   goalStreak,
@@ -20,6 +23,7 @@ import {
   type Progress,
 } from './lib/storage'
 import { setSlowSpeech, setVoicePreference, stopSpeaking } from './lib/speech'
+import { setChildName } from './game/phrases'
 import { loadClips } from './lib/voice'
 import { Home, Levels, Playground, Rest, Worlds, type MiniKind } from './screens/Menus'
 import { Game } from './screens/Game'
@@ -30,6 +34,14 @@ import { Shop } from './screens/Shop'
 import { Balloon } from './screens/Balloon'
 import { Stones } from './screens/Stones'
 import { Trace } from './screens/Trace'
+import { Notice } from './components/Notice'
+import { CodePath } from './think/CodePath'
+import { Versus } from './think/Versus'
+import { Tangram } from './think/Tangram'
+import { TicTac } from './think/TicTac'
+import { routineRound } from './think/seven'
+import { challengeRound } from './game/challenge'
+import type { ChoiceQuestion } from './game/choice'
 import { digitItems } from './game/trace'
 import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './little/LittleRoom'
 import { Coloring } from './little/Coloring'
@@ -58,12 +70,16 @@ import { SpotDiff } from './think/SpotDiff'
 import { NumberOrder } from './think/NumberOrder'
 import { DiceRoad } from './think/DiceRoad'
 import { PictureBook } from './hangul/PictureBook'
+import { loadBookClips } from './lib/bookVoice'
 import { Mirror } from './think/Mirror'
 import { Simon } from './think/Simon'
 
 const GOAL_BONUS = 5
 /** 이용 시간을 재고, 시간을 다 쓰면 막는 화면 */
-const PLAY_SCREENS = ['game', 'review', 'mini', 'hangul-game']
+const PLAY_SCREENS = ['game', 'review', 'mini', 'hangul-game', 'review-choice', 'challenge']
+
+const CHALLENGE_SIZE = 5
+const CHALLENGE_BONUS = 5
 const TICK = 5 // 이용 시간을 재는 간격(초)
 
 type Screen =
@@ -96,6 +112,8 @@ type Screen =
   | { name: 'hangul-game'; kind: HangulKind; round: number }
   | { name: 'little-play'; kind: LittleKind; round: number }
   | { name: 'little-done'; kind: LittleKind; trophy: boolean }
+  | { name: 'review-choice'; area: MissedArea; round: number }
+  | { name: 'challenge'; round: number }
 
 interface Finish {
   world: World
@@ -118,7 +136,9 @@ export default function App() {
   useEffect(() => saveProgress(progress), [progress])
   useEffect(() => setSlowSpeech(progress.settings.slowSpeech), [progress.settings.slowSpeech])
   useEffect(() => setVoicePreference(progress.settings.voice), [progress.settings.voice])
+  useEffect(() => setChildName(progress.settings.childName), [progress.settings.childName])
   useEffect(() => void loadClips(), [])
+  useEffect(() => void loadBookClips(), [])
 
   // 문제를 푸는 동안, 화면이 켜져 있을 때만 이용 시간을 잽니다
   useEffect(() => {
@@ -235,6 +255,7 @@ export default function App() {
           onParent={() => setScreen({ name: 'parent' })}
           onLittle={() => setScreen({ name: 'little' })}
           onHangul={() => setScreen({ name: 'hangul' })}
+          onChallenge={() => go({ name: 'challenge', round: Date.now() })}
         />
       )
     case 'worlds':
@@ -303,7 +324,15 @@ export default function App() {
         />
       )
     case 'playground':
-      return <Playground stars={progress.stars} onBack={() => setScreen({ name: 'worlds' })} onPick={startMini} />
+      return (
+        <Playground
+          stars={progress.stars}
+          reviewCount={progress.missed.filter((m) => m.area === 'think').length}
+          onReview={() => go({ name: 'review-choice', area: 'think', round: Date.now() })}
+          onBack={() => setScreen({ name: 'worlds' })}
+          onPick={startMini}
+        />
+      )
     case 'mini': {
       const k = screen.round
       const common = { onBack: () => setScreen({ name: 'playground' }) }
@@ -340,21 +369,48 @@ export default function App() {
           again: { ...screen, round: Date.now() },
           back: { name: 'playground' },
         })
+      // 보기를 골라 푸는 놀이는 틀린 문제를 모아 두어요
+      const finishThinkChoice = (results: boolean[], qs: ChoiceQuestion[]) => {
+        const wrong = qs.filter((_, i) => results[i] === false)
+        finishRound({
+          world: screen.world,
+          attempts: [],
+          extraStars: results.filter(Boolean).length,
+          results,
+          patch: (p) => ({ ...p, think: addKindStat(p.think, think.kind, results), missed: addMissed(p.missed, 'think', wrong) }),
+          again: { ...screen, round: Date.now() },
+          back: { name: 'playground' },
+        })
+      }
       if (think.kind === 'sudoku') return <Sudoku key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'mirror') return <Mirror key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'simon') return <Simon key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'diff') return <SpotDiff key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'order') return <NumberOrder key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'dice') return <DiceRoad key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'code') return <CodePath key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'versus') return <Versus key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'tangram') return <Tangram key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'tictac') return <TicTac key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'routine')
+        return (
+          <StoryOrder
+            key={k}
+            {...common}
+            make={() => routineRound(progress.settings.roundSize)}
+            voicePraise={progress.settings.voicePraise}
+            onFinish={finishThink}
+          />
+        )
       return (
         <ChoiceGame
           key={k}
           {...common}
-          make={() => makeThinkRound(think.kind, progress.settings.roundSize)}
+          make={() => (makeThinkRound(think.kind, progress.settings.roundSize))}
           icon={think.emoji}
           className="think-game"
           voicePraise={progress.settings.voicePraise}
-          onFinish={finishThink}
+          onFinish={finishThinkChoice}
         />
       )
     }
@@ -404,6 +460,8 @@ export default function App() {
           onBack={() => setScreen({ name: 'home' })}
           onPick={(kind) => go({ name: 'hangul-game', kind, round: Date.now() })}
           onWord={() => setScreen({ name: 'word' })}
+          reviewCount={progress.missed.filter((m) => m.area === 'hangul').length}
+          onReview={() => go({ name: 'review-choice', area: 'hangul', round: Date.now() })}
         />
       )
     case 'word':
@@ -420,13 +478,13 @@ export default function App() {
       )
     case 'hangul-game': {
       const kind = screen.kind
-      const finishHangul = (results: boolean[]) =>
+      const finishHangul = (results: boolean[], more: (p: Progress) => Progress = (p) => p) =>
         finishRound({
           world: pick(WORLDS),
           attempts: [],
           extraStars: results.filter(Boolean).length,
           results,
-          patch: (p) => ({ ...p, hangul: addKindStat(p.hangul, kind, results) }),
+          patch: (p) => more({ ...p, hangul: addKindStat(p.hangul, kind, results) }),
           again: { ...screen, round: Date.now() },
           back: { name: 'hangul' },
         })
@@ -450,6 +508,43 @@ export default function App() {
             onFinish={finishHangul}
           />
         )
+      if (kind === 'myname') {
+        const name = progress.settings.childName.replace(/[ㄱ-ㅣ]/g, '')
+        if (!name)
+          return (
+            <Notice
+              emoji="📛"
+              title="이름을 알려 주세요"
+              text="보호자 화면 → 설정 → 아이 이름에 이름을 넣으면, 내 이름을 따라 쓸 수 있어요."
+              say="엄마 아빠에게 보호자 화면에서 내 이름을 넣어 달라고 해요."
+              onBack={() => setScreen({ name: 'hangul' })}
+            />
+          )
+        return (
+          <Trace
+            key={screen.round}
+            make={() =>
+              [...name].map((g, i) => ({
+                glyph: g,
+                say: i === 0 ? `${name}! 내 이름의 첫 글자 ${g}! 따라 써 볼까?` : `${name}의 ${g}! 따라 써 볼까?`,
+                doneSay: i === name.length - 1 ? `${name}! 내 이름을 다 썼어요!` : `잘 썼어요! ${g}!`,
+                side: (
+                  <div className="trace-example name-example">
+                    {[...name].map((c, k) => (
+                      <span key={k} className={k === i ? 'on' : ''}>
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                ),
+              }))
+            }
+            onBack={() => setScreen({ name: 'hangul' })}
+            onGlyph={traceOne}
+            onFinish={(done, total) => finishHangul(Array.from({ length: total }, (_, i) => i < done.length))}
+          />
+        )
+      }
       if (kind === 'book')
         return (
           <PictureBook
@@ -482,12 +577,84 @@ export default function App() {
       return (
         <ChoiceGame
           key={screen.round}
-          make={() => makeHangulRound(kind, progress.settings.roundSize)}
+          make={() => (makeHangulRound(kind, progress.settings.roundSize))}
           icon={HANGUL_KINDS.find((k) => k.kind === kind)!.emoji}
           className="hangul-game"
           voicePraise={progress.settings.voicePraise}
           onBack={() => setScreen({ name: 'hangul' })}
-          onFinish={finishHangul}
+          onFinish={(results, qs) => {
+            const wrong = qs.filter((_, i) => results[i] === false)
+            finishHangul(results, (p) => ({ ...p, missed: addMissed(p.missed, 'hangul', wrong) }))
+          }}
+        />
+      )
+    }
+    case 'review-choice': {
+      const area = screen.area
+      const back: Screen = area === 'think' ? { name: 'playground' } : { name: 'hangul' }
+      const mine = progress.missed.filter((m) => m.area === area)
+      if (!mine.length)
+        return (
+          <Notice
+            emoji="🎉"
+            title="다시 할 문제가 없어요"
+            text="틀렸던 문제를 모두 맞혔어요!"
+            say="틀렸던 문제를 모두 맞혔어요! 최고예요!"
+            onBack={() => setScreen(back)}
+          />
+        )
+      return (
+        <ChoiceGame
+          key={screen.round}
+          make={() => shuffle(mine.map((m) => m.q)).slice(0, progress.settings.roundSize).map((q) => ({ ...q, choices: shuffle(q.choices) }))}
+          icon="🔁"
+          className={area === 'think' ? 'think-game' : 'hangul-game'}
+          voicePraise={progress.settings.voicePraise}
+          onBack={() => setScreen(back)}
+          onFinish={(results, qs) => {
+            const right = qs.filter((_, i) => results[i])
+            finishRound({
+              world: pick(WORLDS),
+              attempts: [],
+              extraStars: results.filter(Boolean).length,
+              results,
+              patch: (p) => ({ ...p, missed: removeMissed(p.missed, area, right) }),
+              again: { ...screen, round: Date.now() },
+              back,
+            })
+          }}
+        />
+      )
+    }
+    case 'challenge': {
+      const today = dateKey()
+      const first = !progress.challengeDays.includes(today)
+      return (
+        <ChoiceGame
+          key={screen.round}
+          make={() => (challengeRound(today, CHALLENGE_SIZE))}
+          icon="🌟"
+          className="think-game challenge-game"
+          voicePraise={progress.settings.voicePraise}
+          onBack={() => setScreen({ name: 'home' })}
+          onFinish={(results, qs) => {
+            // 틀린 문제는 놀이터·한글 놀이의 다시 하기로
+            const wrong = qs.filter((_, i) => results[i] === false)
+            const isHangul = (q: ChoiceQuestion) => HANGUL_KINDS.some((k) => k.kind === q.kind)
+            finishRound({
+              world: pick(WORLDS),
+              attempts: [],
+              extraStars: results.filter(Boolean).length + (first ? CHALLENGE_BONUS : 0),
+              results,
+              patch: (p) => ({
+                ...p,
+                challengeDays: first ? [...p.challengeDays, today] : p.challengeDays,
+                missed: addMissed(addMissed(p.missed, 'think', wrong.filter((q) => !isHangul(q))), 'hangul', wrong.filter(isHangul)),
+              }),
+              again: { ...screen, round: Date.now() },
+              back: { name: 'home' },
+            })
+          }}
         />
       )
     }

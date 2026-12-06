@@ -1,107 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 import { pick, shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
+import { BOOKS, type Opt } from './books'
+import { bookClip, pageKey } from '../lib/bookVoice'
+import { playClip, stopClip } from '../lib/voice'
 
 /** 그림책 읽기: 쪽마다 읽어 주고, 낱말을 누르면 그 낱말을 읽어 줘요. 다 읽으면 물어봐요 */
-
-type Opt = { text: string; emoji?: string }
-interface Book {
-  title: string
-  cover: string
-  pages: { pic: string; text: string }[]
-  qs: { ask: string; answer: Opt; wrong: [Opt, Opt] }[]
-}
-
-const BOOKS: Book[] = [
-  {
-    title: '꼬마 곰의 생일',
-    cover: '🐻🎂',
-    pages: [
-      { pic: '🐻🎈', text: '오늘은 꼬마 곰의 생일이에요.' },
-      { pic: '🐰🎁', text: '토끼가 빨간 선물 상자를 가지고 왔어요.' },
-      { pic: '🦊🍓', text: '여우는 딸기를 한 바구니 가져왔어요.' },
-      { pic: '🐻🎂🐰🦊', text: '모두 함께 케이크를 먹었어요. 정말 행복한 날이에요!' },
-    ],
-    qs: [
-      { ask: '오늘은 누구의 생일이었나요?', answer: { text: '꼬마 곰', emoji: '🐻' }, wrong: [{ text: '토끼', emoji: '🐰' }, { text: '여우', emoji: '🦊' }] },
-      { ask: '여우는 무엇을 가져왔나요?', answer: { text: '딸기', emoji: '🍓' }, wrong: [{ text: '선물 상자', emoji: '🎁' }, { text: '풍선', emoji: '🎈' }] },
-    ],
-  },
-  {
-    title: '비 오는 날',
-    cover: '☔🐥',
-    pages: [
-      { pic: '🌧️🐸', text: '비가 주룩주룩 내려요.' },
-      { pic: '🐥☂️', text: '병아리는 노란 우산을 썼어요.' },
-      { pic: '🐥💦', text: '병아리가 웅덩이에서 첨벙첨벙 뛰었어요.' },
-      { pic: '🌈🐥🐸', text: '비가 그치자 하늘에 무지개가 떴어요.' },
-    ],
-    qs: [
-      { ask: '병아리의 우산은 무슨 색이었나요?', answer: { text: '노란색' }, wrong: [{ text: '빨간색' }, { text: '파란색' }] },
-      { ask: '비가 그치자 무엇이 떴나요?', answer: { text: '무지개', emoji: '🌈' }, wrong: [{ text: '달', emoji: '🌙' }, { text: '별', emoji: '⭐' }] },
-    ],
-  },
-  {
-    title: '아기 공룡의 이',
-    cover: '🦖🦷',
-    pages: [
-      { pic: '🦖🍬', text: '아기 공룡은 사탕을 아주 좋아해요.' },
-      { pic: '🦖😣', text: '어느 날 이가 아팠어요. 아야야!' },
-      { pic: '🦖🪥', text: '아기 공룡은 치카치카 이를 닦았어요.' },
-      { pic: '🦖😁✨', text: '이제 이가 반짝반짝 튼튼해요.' },
-    ],
-    qs: [
-      { ask: '아기 공룡은 무엇을 좋아했나요?', answer: { text: '사탕', emoji: '🍬' }, wrong: [{ text: '당근', emoji: '🥕' }, { text: '우유', emoji: '🥛' }] },
-      { ask: '이가 아파서 무엇을 했나요?', answer: { text: '이를 닦았어요' }, wrong: [{ text: '잠을 잤어요' }, { text: '노래했어요' }] },
-    ],
-  },
-  {
-    title: '달나라 여행',
-    cover: '🐶🚀',
-    pages: [
-      { pic: '🐶🚀', text: '강아지가 로켓을 타고 하늘로 날아갔어요.' },
-      { pic: '⭐✨⭐', text: '반짝반짝 별들이 손을 흔들었어요.' },
-      { pic: '🌙🐶', text: '강아지는 달에 도착했어요. 달은 아주 조용했어요.' },
-      { pic: '🏠🐶💤', text: '집에 돌아온 강아지는 쿨쿨 잠이 들었어요.' },
-    ],
-    qs: [
-      { ask: '강아지는 무엇을 타고 갔나요?', answer: { text: '로켓', emoji: '🚀' }, wrong: [{ text: '기차', emoji: '🚂' }, { text: '배', emoji: '⛵' }] },
-      { ask: '집에 돌아온 강아지는 무엇을 했나요?', answer: { text: '잠을 잤어요' }, wrong: [{ text: '밥을 먹었어요' }, { text: '공놀이했어요' }] },
-    ],
-  },
-  {
-    title: '사과 하나',
-    cover: '🐿️🍎',
-    pages: [
-      { pic: '🐿️🍎', text: '다람쥐가 커다란 사과를 하나 찾았어요.' },
-      { pic: '🦔😢', text: '고슴도치가 배가 고프다고 했어요.' },
-      { pic: '🐿️🍎🦔', text: '다람쥐는 사과를 반으로 나눴어요.' },
-      { pic: '🐿️😊🦔', text: '둘이 함께 먹으니 더 맛있었어요.' },
-    ],
-    qs: [
-      { ask: '다람쥐가 찾은 것은 무엇인가요?', answer: { text: '사과', emoji: '🍎' }, wrong: [{ text: '도토리', emoji: '🌰' }, { text: '버섯', emoji: '🍄' }] },
-      { ask: '다람쥐는 누구와 나눠 먹었나요?', answer: { text: '고슴도치', emoji: '🦔' }, wrong: [{ text: '토끼', emoji: '🐰' }, { text: '곰', emoji: '🐻' }] },
-    ],
-  },
-  {
-    title: '씨앗 하나',
-    cover: '🌱🌻',
-    pages: [
-      { pic: '👧🌰', text: '아이가 작은 씨앗을 땅에 심었어요.' },
-      { pic: '🚿💧', text: '날마다 물을 주었어요.' },
-      { pic: '☀️🌱', text: '해님이 비추자 새싹이 쏙 나왔어요.' },
-      { pic: '🌻👧', text: '새싹은 쑥쑥 자라서 해바라기가 되었어요.' },
-    ],
-    qs: [
-      { ask: '아이는 날마다 무엇을 주었나요?', answer: { text: '물', emoji: '💧' }, wrong: [{ text: '우유', emoji: '🥛' }, { text: '사탕', emoji: '🍬' }] },
-      { ask: '씨앗은 무엇이 되었나요?', answer: { text: '해바라기', emoji: '🌻' }, wrong: [{ text: '사과나무', emoji: '🍎' }, { text: '선인장', emoji: '🌵' }] },
-    ],
-  },
-]
 
 interface Props {
   voicePraise: boolean
@@ -121,8 +29,13 @@ export function PictureBook({ onBack, onFinish }: Props) {
   const timer = useRef<number | undefined>(undefined)
   const quiz = page >= book.pages.length
 
+  /** 보호자가 녹음해 둔 쪽은 그 목소리로, 아니면 읽어 주는 목소리로 */
   const readPage = (p: number) => {
-    if (p < 0) speak(`${book.title}. 그림책을 읽어 볼까요?`)
+    const clip = bookClip(pageKey(book.title, p))
+    stopSpeaking()
+    stopClip()
+    if (clip) void playClip(clip)
+    else if (p < 0) speak(`${book.title}. 그림책을 읽어 볼까요?`)
     else if (p < book.pages.length) speak(book.pages[p].text, 0.9)
   }
 
@@ -135,12 +48,14 @@ export function PictureBook({ onBack, onFinish }: Props) {
     () => () => {
       clearTimeout(timer.current)
       stopSpeaking()
+      stopClip()
     },
     [],
   )
 
   const turn = () => {
     sfx.tap()
+    stopClip()
     setWord(null)
     setPage(page + 1)
   }
@@ -158,7 +73,7 @@ export function PictureBook({ onBack, onFinish }: Props) {
     setPicked(o.text)
     const all = [...results, wrong.length === 0]
     setResults(all)
-    speak(`${pick(PRAISE)} ${q.answer.text}!`)
+    speak(`${cheer()} ${q.answer.text}!`)
     timer.current = window.setTimeout(() => {
       if (qi + 1 < book.qs.length) {
         setQi(qi + 1)
@@ -177,6 +92,7 @@ export function PictureBook({ onBack, onFinish }: Props) {
       <TopBar
         onBack={() => {
           stopSpeaking()
+          stopClip()
           onBack()
         }}
       >
@@ -206,6 +122,7 @@ export function PictureBook({ onBack, onFinish }: Props) {
                   key={i}
                   className={`bk-word${word === i ? ' on' : ''}`}
                   onClick={() => {
+                    stopClip()
                     setWord(i)
                     speak(w.replace(/[.!?,]/g, ''), 0.85)
                   }}

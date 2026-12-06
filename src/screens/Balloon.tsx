@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import confetti from 'canvas-confetti'
 import { MINI_LEVELS, type WorldId } from '../game/data'
-import { answerOf, equationQuestion, equationSpeech, factKey, pick, randomArithmetic, shuffle, type Fact } from '../game/questions'
+import { answerOf, equationQuestion, equationSpeech, factKey, randomArithmetic, shuffle, type Fact } from '../game/questions'
 import { TopBar } from '../components/TopBar'
 import { speak, stopSpeaking } from '../lib/speech'
 import { sfx } from '../lib/sound'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { dateKey, type Attempt } from '../lib/storage'
-import { PRAISE } from '../game/phrases'
+import { cheer } from '../game/phrases'
 
 const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc', '#f783ac']
 
@@ -78,7 +78,7 @@ export function Balloon({ world, voicePraise, count, onBack, onFinish }: Props) 
       confetti({ particleCount: 80, spread: 70, origin: { x: e.clientX / innerWidth, y: e.clientY / innerHeight } })
       const clip = voicePraise ? maybePraiseClip() : null
       if (clip) void playClip(clip).then(() => speak(`${equationSpeech(f)}!`))
-      else speak(`${pick(PRAISE)} ${equationSpeech(f)}!`)
+      else speak(`${cheer()} ${equationSpeech(f)}!`)
       const attempt: Attempt = {
         t: Date.now(), d: dateKey(), w: world, l: MINI_LEVELS.balloon, op: f.op, a: f.a, b: f.b,
         ok: wrong.length === 0, tries: wrong.length + 1, ms: Date.now() - started.current,

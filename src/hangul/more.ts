@@ -251,6 +251,7 @@ export function makeDictationRound(count: number): Dictation[] {
 
 export interface Story {
   title: string
+  intro?: string // 처음 읽어 줄 말 (없으면 '○○ 이야기!')
   steps: { emoji: string; say: string }[]
 }
 

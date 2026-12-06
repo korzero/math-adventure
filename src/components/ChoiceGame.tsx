@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from './TopBar'
 import { ieyo } from '../game/korean'
-import { PRAISE } from '../game/phrases'
-import { pick } from '../game/questions'
+import { cheer } from '../game/phrases'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
-import { Equations, Groups, Hands, HundredChart, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
+import { BlockStack, DiceFaces, Equations, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
+
+/** 그림 옆에 문장을 보여 주는 놀이 (그림은 작게, 글은 문장 크기로) */
+const SMALL_EMOJI = new Set(['feel', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor'])
+const SENTENCE = new Set(['feel', 'manners', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor'])
 
 interface Props {
   /** 한 판의 문제를 만드는 함수 (처음 한 번만 부릅니다) */
@@ -17,7 +20,8 @@ interface Props {
   className: string // 화면 배경
   voicePraise: boolean
   onBack: () => void
-  onFinish: (results: boolean[]) => void
+  /** questions: 이번 판에 낸 문제 (results와 같은 차례) */
+  onFinish: (results: boolean[], questions: ChoiceQuestion[]) => void
 }
 
 /** 보기를 골라 푸는 놀이 화면 (한글 놀이, 생각 놀이) */
@@ -30,7 +34,7 @@ export function ChoiceGame({ make, icon, className, voicePraise, onBack, onFinis
     const all = [...results, ok]
     setResults(all)
     if (idx + 1 < questions.length) setIdx(idx + 1)
-    else onFinish(all)
+    else onFinish(all, questions)
   }
 
   return (
@@ -83,7 +87,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
       confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } })
       const clip = voicePraise ? maybePraiseClip() : null
       if (clip) void playClip(clip).then(() => speak(q.reveal.say))
-      else speak(`${pick(PRAISE)} ${q.reveal.say}`)
+      else speak(`${cheer()} ${q.reveal.say}`)
     } else {
       setWrong([...wrong, c.id])
       setShake(c.id)
@@ -120,7 +124,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </button>
         )}
         {s.passage && <Passage text={s.passage} />}
-        {s.emoji && <span className={`h-emoji${s.coins || ((q.kind === 'feel' || q.kind === 'safety') && s.text) ? ' small' : ''}`}>{s.emoji}</span>}
+        {s.emoji && <span className={`h-emoji${s.coins || (SMALL_EMOJI.has(q.kind) && s.text) || q.kind === 'counter' ? ' small' : ''}`}>{s.emoji}</span>}
         {s.chart && <HundredChart {...s.chart} solved={solved} />}
         {s.pairs && <Pairs {...s.pairs} solved={solved} />}
         {s.shape && <ShapeIcon s={s.shape} big dots={solved && q.kind === 'plane' && /^\d$/.test(q.answer)} />}
@@ -129,6 +133,10 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         {s.groups && <Groups {...s.groups} solved={solved} />}
         {s.ruler && <Ruler {...s.ruler} solved={solved} />}
         {s.sentence && <SentenceMark {...s.sentence} solved={solved} />}
+        {s.graph && <Graph {...s.graph} solved={solved} />}
+        {s.stack && <BlockStack stack={s.stack} solved={solved} />}
+        {s.dice && <DiceFaces dice={s.dice} />}
+        {s.seesaw && <Seesaw {...s.seesaw} answer={Number(q.answer)} solved={solved} />}
         {s.hands && <Hands hands={s.hands} dashed={!!s.handsMax} solved={solved} />}
         {s.clock && <Clock h={s.clock.h} m={s.clock.m} />}
         {s.coins && (
@@ -206,7 +214,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </div>
         )}
         {s.text && !s.parts && (
-          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${q.kind === 'feel' || q.kind === 'manners' || q.kind === 'safety' ? ' sentence' : ''}`}>{s.text}</span>
+          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${SENTENCE.has(q.kind) ? ' sentence' : ''}`}>{s.text}</span>
         )}
         {solved && (
           <div className="h-reveal">
@@ -216,7 +224,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         )}
       </div>
 
-      <div className="choices h-choices">
+      <div className={`choices h-choices${q.layout === 'stack' && !solved ? ' stacked' : ''}`}>
         {solved ? (
           <button
             className="next-btn"

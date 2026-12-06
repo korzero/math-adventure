@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
-import { pick, rand } from '../game/questions'
+import { cheer } from '../game/phrases'
+import { rand } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 
@@ -92,11 +92,11 @@ export function Simon({ onBack, onFinish }: Props) {
     later(() => sfx.correct(), 300)
     if (level + 1 >= LENGTHS.length) {
       confetti({ particleCount: 130, spread: 90, origin: { y: 0.6 } })
-      speak(`${pick(PRAISE)} ${seq.length}개를 모두 기억했어요!`)
+      speak(`${cheer()} ${seq.length}개를 모두 기억했어요!`)
       later(() => onFinish(all), 2600)
       return
     }
-    speak(`${pick(PRAISE)} 이번에는 하나 더!`)
+    speak(`${cheer()} 이번에는 하나 더!`)
     const nextSeq = [...seq, rand(0, 3)]
     later(() => {
       setSeq(nextSeq)

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
-import { pick, shuffle } from '../game/questions'
+import { cheer } from '../game/phrases'
+import { shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
@@ -64,7 +64,7 @@ function Board({ story, isLast, voicePraise, onDone }: { story: Story; isLast: b
   const timer = useRef<number | undefined>(undefined)
   const done = placed === n
 
-  const ask = () => speak(`${story.title} 이야기! 그림을 일어난 차례대로 놓아요. 무엇이 ${placed === 0 ? '가장 먼저' : '그다음'}일까?`)
+  const ask = () => speak(`${story.intro ?? `${story.title} 이야기! 그림을 일어난 차례대로 놓아요.`} 무엇이 ${placed === 0 ? '가장 먼저' : '그다음'}일까?`)
 
   useEffect(() => {
     const id = window.setTimeout(ask, 350)
@@ -86,7 +86,7 @@ function Board({ story, isLast, voicePraise, onDone }: { story: Story; isLast: b
         const all = story.steps.map((s) => s.say).join('. ')
         const clip = voicePraise && mistakes === 0 ? maybePraiseClip() : null
         if (clip) void playClip(clip).then(() => speak(all))
-        else speak(`${pick(PRAISE)} ${all}.`)
+        else speak(`${cheer()} ${all}.`)
       } else {
         sfx.pop()
         speak(story.steps[step].say)

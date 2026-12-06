@@ -4,7 +4,7 @@ import { masteredLevels, recommendedLevel } from '../game/stats'
 import { TopBar } from '../components/TopBar'
 import { Buddy } from '../components/Buddy'
 import { ParentGate } from '../components/ParentGate'
-import { bestKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
+import { bestKey, dateKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
 import { THINK_KINDS, type PlayGroup, type ThinkKind } from '../think/questions'
@@ -17,6 +17,7 @@ export function Home({
   onParent,
   onLittle,
   onHangul,
+  onChallenge,
 }: {
   progress: Progress
   onStart: () => void
@@ -25,18 +26,34 @@ export function Home({
   onParent: () => void
   onLittle: () => void
   onHangul: () => void
+  onChallenge: () => void
 }) {
   const [gate, setGate] = useState(false)
   const goal = progress.settings.dailyGoal
   const done = roundsToday(progress)
   const streak = goalStreak(progress)
+  const name = progress.settings.childName.replace(/[ㄱ-ㅣ]/g, '')
+  const challenged = progress.challengeDays.includes(dateKey())
 
   return (
     <div className={`screen home ${progress.shop.equip.bg ?? 'bg-basic'}`}>
       <TopBar stars={progress.stars} />
       <Buddy equip={progress.shop.equip} />
-      <h1 className="title">숫자 모험</h1>
-      <DailyGoal done={done} goal={goal} streak={streak} />
+      <h1 className="title">{name ? `${name}의 숫자 모험` : '숫자 모험'}</h1>
+      <div className="home-goal-row">
+        <DailyGoal done={done} goal={goal} streak={streak} />
+        <button
+          className={`challenge-btn${challenged ? ' done' : ''}`}
+          onClick={() => {
+            unlockAudio()
+            sfx.tap()
+            speak(challenged ? '오늘의 도전! 한 번 더 해 볼까?' : '오늘의 도전! 다섯 문제를 풀면 보너스 별을 받아요.')
+            onChallenge()
+          }}
+        >
+          {challenged ? '✅' : '🌟'} 오늘의 도전
+        </button>
+      </div>
       <button
         className="big-btn primary"
         onClick={() => {
@@ -292,7 +309,19 @@ const PLAY_SECTIONS: { group: PlayGroup; label: string }[] = [
   { group: 'life', label: '🕰️ 생활 속 놀이' },
 ]
 
-export function Playground({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (k: MiniKind) => void }) {
+export function Playground({
+  stars,
+  reviewCount,
+  onReview,
+  onBack,
+  onPick,
+}: {
+  stars: number
+  reviewCount: number
+  onReview: () => void
+  onBack: () => void
+  onPick: (k: MiniKind) => void
+}) {
   const games: { kind: MiniKind; emoji: string; name: string; desc: string; say: string; group: PlayGroup }[] = [
     { kind: 'balloon', emoji: '🎈', name: '풍선 터뜨리기', desc: '정답 풍선을 톡!', say: '풍선 터뜨리기! 정답이 적힌 풍선을 터뜨려요.', group: 'play' },
     { kind: 'stones', emoji: '🦖', name: '공룡 징검다리', desc: '앞으로 뒤로 폴짝', say: '공룡 징검다리! 공룡이 몇 번 돌에 갈까요?', group: 'play' },
@@ -305,6 +334,18 @@ export function Playground({ stars, onBack, onPick }: { stars: number; onBack: (
         <h2 className="screen-title">🎪 놀이터</h2>
       </TopBar>
       <div className="play-sections">
+        {reviewCount > 0 && (
+          <button
+            className="review-banner"
+            onClick={() => {
+              sfx.tap()
+              speak('틀렸던 문제를 다시 해 볼까?')
+              onReview()
+            }}
+          >
+            🔁 틀린 문제 다시 하기 <b>{reviewCount}</b>
+          </button>
+        )}
         {PLAY_SECTIONS.map((sec) => (
           <section key={sec.group}>
             <h3 className="play-sec-title">{sec.label}</h3>

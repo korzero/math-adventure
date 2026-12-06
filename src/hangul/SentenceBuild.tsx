@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { PRAISE } from '../game/phrases'
-import { pick } from '../game/questions'
+import { cheer } from '../game/phrases'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
@@ -84,7 +83,7 @@ function Sentence({ item, isLast, voicePraise, onDone }: { item: Arrange; isLast
         confetti({ particleCount: 100, spread: 80, origin: { y: 0.7 } })
         const clip = voicePraise && mistakes === 0 ? maybePraiseClip() : null
         if (clip) void playClip(clip).then(() => speak(`${sentence}.`))
-        else speak(`${pick(PRAISE)} ${sentence}.`)
+        else speak(`${cheer()} ${sentence}.`)
       } else speak(t, 1.05)
     } else {
       sfx.wrong()

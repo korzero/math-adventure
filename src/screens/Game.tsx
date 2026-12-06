@@ -19,7 +19,7 @@ import { eunNeun, iGa, waGwa } from '../game/korean'
 /** 숫자 뒤 '을/를': 3을, 2를 */
 const eulReulN = (n: number) => ([2, 4, 5, 9].includes(n % 10) ? '를' : '을')
 import type { ReviewFact } from '../game/stats'
-import { ENCOURAGE, PRAISE } from '../game/phrases'
+import { cheer, ENCOURAGE } from '../game/phrases'
 import { Scene } from '../components/Scene'
 import { TopBar } from '../components/TopBar'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -218,7 +218,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
       confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 } })
       const clip = voicePraise ? maybePraiseClip() : null
       if (clip) void playClip(clip).then(() => speak(`${equationSpeech(q)}!`))
-      else speak(`${pick(PRAISE)} ${equationSpeech(q)}!`)
+      else speak(`${cheer()} ${equationSpeech(q)}!`)
     } else {
       setWrong([...wrong, c])
       setShake(c)

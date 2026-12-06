@@ -211,3 +211,104 @@ export function Hands({ hands, dashed, solved }: { hands: number[]; dashed: bool
     </div>
   )
 }
+
+/** 쌓기나무: 비스듬히 내려다본 모양. stack[줄][칸] = 높이, 첫 줄이 뒤쪽 */
+export function BlockStack({ stack, solved }: { stack: number[][]; solved: boolean }) {
+  const s = 40
+  const cx = s * 0.866
+  const cy = s * 0.5
+  const cubes: { x: number; y: number; key: string }[] = []
+  // 뒤쪽 줄부터, 왼쪽부터, 아래층부터 그려야 앞의 것이 위에 덮여요
+  stack.forEach((row, r) =>
+    row.forEach((h, c) => {
+      for (let z = 0; z < h; z++) {
+        const rr = stack.length - 1 - r // 앞줄일수록 아래로
+        cubes.push({ x: (c - rr) * cx, y: (c + rr) * cy - z * s, key: `${r}-${c}-${z}` })
+      }
+    }),
+  )
+  const xs = cubes.map((q) => q.x)
+  const ys = cubes.map((q) => q.y)
+  const minX = Math.min(...xs) - cx
+  const maxX = Math.max(...xs) + cx
+  const minY = Math.min(...ys) - cy
+  const maxY = Math.max(...ys) + s + cy
+  return (
+    <svg className={`blocks-svg${solved ? ' solved' : ''}`} viewBox={`${minX - 4} ${minY - 4} ${maxX - minX + 8} ${maxY - minY + 8}`} aria-hidden>
+      {cubes.map(({ x, y, key }) => (
+        <g key={key}>
+          <polygon className="bk-top" points={`${x},${y - cy} ${x + cx},${y} ${x},${y + cy} ${x - cx},${y}`} />
+          <polygon className="bk-left" points={`${x - cx},${y} ${x},${y + cy} ${x},${y + cy + s} ${x - cx},${y + s}`} />
+          <polygon className="bk-right" points={`${x + cx},${y} ${x},${y + cy} ${x},${y + cy + s} ${x + cx},${y + s}`} />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
+
+export function DiceFaces({ dice }: { dice: number[] }) {
+  return (
+    <div className="dice-row">
+      {dice.map((n, i) => (
+        <span key={i} className="die-face">
+          {Array.from({ length: 9 }, (_, k) => (
+            <i key={k} className={PIPS[n].includes(k) ? 'on' : ''} />
+          ))}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** 시소: 무거운 쪽이 내려가요. 맞히면 ?가 채워지고 똑바로 */
+export function Seesaw({ left, right, emoji, answer, solved }: { left: number[]; right: number[]; emoji: string; answer: number; solved: boolean }) {
+  const fill = (xs: number[]) => xs.map((n) => (n < 0 ? (solved ? answer : 0) : n))
+  const l = fill(left).reduce((a, b) => a + b, 0)
+  const r = fill(right).reduce((a, b) => a + b, 0)
+  const tilt = solved ? 0 : Math.max(-12, Math.min(12, (r - l) * 3 || (left.includes(-1) ? 8 : -8)))
+  const pile = (xs: number[]) =>
+    xs.map((n, i) =>
+      n < 0 && !solved ? (
+        <span key={i} className="ss-q">?</span>
+      ) : (
+        <span key={i} className={`ss-pile${n < 0 ? ' added' : ''}`}>
+          {Array.from({ length: n < 0 ? answer : n }, (_, k) => (
+            <i key={k}>{emoji}</i>
+          ))}
+        </span>
+      ),
+    )
+  return (
+    <div className="seesaw">
+      <div className="ss-beam" style={{ transform: `rotate(${tilt}deg)` }}>
+        <div className="ss-side">{pile(left)}</div>
+        <div className="ss-side">{pile(right)}</div>
+      </div>
+      <div className="ss-base" />
+    </div>
+  )
+}
+
+/** 그림그래프: 줄마다 그림을 하나씩 늘어놓아요. 맞히면 수가 붙고, 물어본 줄이 빛나요 */
+export function Graph({ title, rows, ask, solved }: NonNullable<Show['graph']> & { solved: boolean }) {
+  return (
+    <div className="tally graph" role="img" aria-label={`${title} 그림그래프`}>
+      <b className="graph-title">{title}</b>
+      {rows.map((r) => (
+        <div key={r.emoji} className={`tally-row${ask?.includes(r.emoji) ? ' ask' : ''}`}>
+          <span className="graph-label">{r.name}</span>
+          <span className="tally-items graph-items">
+            {Array.from({ length: 6 }, (_, k) => (
+              <span key={k} className={k < r.count ? 'on' : 'off'}>
+                {k < r.count ? r.emoji : ''}
+              </span>
+            ))}
+          </span>
+          {solved && <b>{r.count}</b>}
+        </div>
+      ))}
+    </div>
+  )
+}
