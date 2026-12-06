@@ -29,6 +29,7 @@ interface Props {
   review: Fact[]
   numbersOnly: boolean
   voicePraise: boolean
+  roundSize: number
   onBack: () => void
   onFinish: (attempts: Attempt[]) => void
 }
@@ -39,8 +40,8 @@ interface Solved {
   ms: number
 }
 
-export function Game({ world, level, review, numbersOnly, voicePraise, onBack, onFinish }: Props) {
-  const [questions] = useState(() => makeRound(world, level, review))
+export function Game({ world, level, review, numbersOnly, voicePraise, roundSize, onBack, onFinish }: Props) {
+  const [questions] = useState(() => makeRound(world, level, review, roundSize))
   const [idx, setIdx] = useState(0)
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const np = numbersOnly && level.numbersOk

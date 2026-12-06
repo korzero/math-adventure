@@ -21,6 +21,7 @@ export interface Settings {
   numbersOnly: boolean // 그림 없이 식만 보기
   timeLimit: number // 하루 이용 시간 알림(분), 0이면 끔
   voicePraise: boolean // 녹음한 칭찬 틀기
+  roundSize: number // 한 판 문제 수
 }
 
 export type ShopSlot = 'buddy' | 'hat' | 'deco' | 'bg'
@@ -55,6 +56,8 @@ export interface Progress {
   little: Little
 }
 
+export const ROUND_SIZES = [5, 8, 10]
+
 const KEY = 'math-adventure-v1'
 const MAX_LOG = 3000
 const MAX_GOAL_DAYS = 400
@@ -65,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   numbersOnly: false,
   timeLimit: 0,
   voicePraise: true,
+  roundSize: 10,
 }
 
 export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress => ({
@@ -116,6 +120,7 @@ export function normalizeProgress(raw: unknown): Progress {
       numbersOnly: settings.numbersOnly === true,
       timeLimit: num(settings.timeLimit, 0),
       voicePraise: settings.voicePraise !== false,
+      roundSize: ROUND_SIZES.includes(settings.roundSize as number) ? (settings.roundSize as number) : base.settings.roundSize,
     },
     shop: {
       owned: owned.length ? [...new Set(['b-dog', 'bg-basic', ...owned])] : base.shop.owned,

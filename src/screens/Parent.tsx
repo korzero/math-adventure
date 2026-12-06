@@ -7,6 +7,7 @@ import {
   exportBackup,
   goalStreak,
   importBackup,
+  ROUND_SIZES,
   todayDaily,
   type Progress,
   type Settings,
@@ -198,6 +199,12 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
             value={settings.dailyGoal}
             options={[2, 3, 5].map((g) => [g, `${g}판`])}
             onChange={(v) => onSettings({ ...settings, dailyGoal: v })}
+          />
+          <Seg
+            label="한 판 문제 수"
+            value={settings.roundSize}
+            options={ROUND_SIZES.map((n) => [n, `${n}문제`])}
+            onChange={(v) => onSettings({ ...settings, roundSize: v })}
           />
           <Seg
             label="이용 시간 알림"

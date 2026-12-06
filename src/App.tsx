@@ -221,6 +221,7 @@ export default function App() {
           review={reviewFacts(progress.log, screen.level.id)}
           numbersOnly={progress.settings.numbersOnly}
           voicePraise={progress.settings.voicePraise}
+          roundSize={progress.settings.roundSize}
           onBack={() => setScreen({ name: 'levels', world: screen.world })}
           onFinish={(attempts) =>
             finishRound({
@@ -247,9 +248,9 @@ export default function App() {
           back: { name: 'playground' },
         })
       if (screen.kind === 'balloon')
-        return <Balloon key={k} {...common} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
+        return <Balloon key={k} {...common} count={progress.settings.roundSize} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
       if (screen.kind === 'stones')
-        return <Stones key={k} {...common} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
+        return <Stones key={k} {...common} count={progress.settings.roundSize} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
       return (
         <Trace
           key={k}

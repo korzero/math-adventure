@@ -10,7 +10,7 @@ const SETS = [
   ['🦖', '🦕', '🐊', '🐢', '🥚', '🌋'],
   ['🚗', '🚌', '🚒', '🚓', '🚜', '🚂'],
 ]
-const PAIRS = 3
+const PAIRS = 4
 
 interface Card {
   key: number

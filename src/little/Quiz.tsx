@@ -8,7 +8,7 @@ import { speak } from '../lib/speech'
 import { QUIZ_INFO, type QuizKind } from './info'
 
 
-const ROUNDS = 5
+const ROUNDS = 8
 const GOOD = ['딩동댕!', '맞았어요!', '최고예요!', '잘했어요!', '우와!']
 
 const COLORS = [

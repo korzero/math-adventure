@@ -9,14 +9,13 @@ import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { dateKey, type Attempt } from '../lib/storage'
 import { PRAISE } from '../game/phrases'
 
-const COUNT = 5
 const STONES = Array.from({ length: 11 }, (_, i) => i)
 
 /** 수직선 위에서 앞으로(더하기) 또는 뒤로(빼기) 뛰기 */
-function makeFacts(): Fact[] {
+function makeFacts(count: number): Fact[] {
   const out: Fact[] = []
   const seen = new Set<string>()
-  while (out.length < COUNT) {
+  while (out.length < count) {
     let f: Fact
     if (Math.random() < 0.55) {
       const a = rand(0, 8)
@@ -38,12 +37,13 @@ const storyOf = (f: Fact) =>
 interface Props {
   world: WorldId
   voicePraise: boolean
+  count: number
   onBack: () => void
   onFinish: (attempts: Attempt[]) => void
 }
 
-export function Stones({ world, voicePraise, onBack, onFinish }: Props) {
-  const [facts] = useState(makeFacts)
+export function Stones({ world, voicePraise, count, onBack, onFinish }: Props) {
+  const [facts] = useState(() => makeFacts(count))
   const [idx, setIdx] = useState(0)
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const [pos, setPos] = useState(facts[0].a)

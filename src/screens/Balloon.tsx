@@ -10,11 +10,11 @@ import { dateKey, type Attempt } from '../lib/storage'
 import { PRAISE } from '../game/phrases'
 
 const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc', '#f783ac']
-const COUNT = 5
 
 interface Props {
   world: WorldId
   voicePraise: boolean
+  count: number
   onBack: () => void
   onFinish: (attempts: Attempt[]) => void
 }
@@ -37,10 +37,10 @@ function makeBalloons(answer: number, round: number): BalloonSpec[] {
   }))
 }
 
-function makeFacts(): Fact[] {
+function makeFacts(count: number): Fact[] {
   const out: Fact[] = []
   const seen = new Set<string>()
-  while (out.length < COUNT) {
+  while (out.length < count) {
     const f = randomArithmetic()
     if (seen.has(factKey(f))) continue
     seen.add(factKey(f))
@@ -49,8 +49,8 @@ function makeFacts(): Fact[] {
   return out
 }
 
-export function Balloon({ world, voicePraise, onBack, onFinish }: Props) {
-  const [rounds] = useState(() => makeFacts().map((f, i) => ({ f, balloons: makeBalloons(answerOf(f), i) })))
+export function Balloon({ world, voicePraise, count, onBack, onFinish }: Props) {
+  const [rounds] = useState(() => makeFacts(count).map((f, i) => ({ f, balloons: makeBalloons(answerOf(f), i) })))
   const facts = rounds.map((r) => r.f)
   const [idx, setIdx] = useState(0)
   const [attempts, setAttempts] = useState<Attempt[]>([])
