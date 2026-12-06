@@ -16,6 +16,4 @@ npm run dev      # 개발 서버 (같은 와이파이의 아이패드에서 http
 npm run build    # dist/ 에 빌드
 ```
 
-아이 이름을 화면과 음성에 넣으려면 `.env.local`에 `VITE_KID_NAME=이름`을 적습니다. 이 파일은 깃에 올라가지 않습니다.
-
 `npm run deploy`로 GitHub Pages에 배포합니다. 커밋된 코드만 임시 폴더에서 새로 빌드하므로 `.env.local` 같은 로컬 설정은 올라가지 않습니다.

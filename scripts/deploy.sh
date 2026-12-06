@@ -3,7 +3,6 @@
 # 로컬 설정(.env.local 등)이나 커밋하지 않은 파일이 섞이지 않도록,
 # 커밋된 코드만 임시 폴더에 새로 받아 빌드한 뒤 gh-pages 브랜치에 올립니다.
 set -eu
-unset VITE_KID_NAME || true
 
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"

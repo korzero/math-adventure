@@ -3,9 +3,6 @@ import { TopBar } from '../components/TopBar'
 import { bestKey, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
-import { APP_TITLE, CALL, KID_NAME } from '../config'
-
-if (typeof document !== 'undefined') document.title = APP_TITLE
 
 export function Home({ stars, onStart, onStickers }: { stars: number; onStart: () => void; onStickers: () => void }) {
   return (
@@ -16,22 +13,14 @@ export function Home({ stars, onStart, onStickers }: { stars: number; onStart: (
         <span>🦖</span>
         <span>🚗</span>
       </div>
-      <h1 className="title">
-        {KID_NAME ? (
-          <>
-            {KID_NAME}의
-            <br />
-          </>
-        ) : null}
-        숫자 모험
-      </h1>
+      <h1 className="title">숫자 모험</h1>
       <p className="subtitle">더하기 · 빼기 놀이</p>
       <button
         className="big-btn primary"
         onClick={() => {
           unlockAudio()
           sfx.fanfare()
-          speak(`${CALL}숫자 모험을 떠나 볼까?`)
+          speak('숫자 모험을 떠나 볼까?')
           onStart()
         }}
       >

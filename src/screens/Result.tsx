@@ -3,7 +3,6 @@ import confetti from 'canvas-confetti'
 import type { Sticker, World } from '../game/data'
 import { speak } from '../lib/speech'
 import { sfx } from '../lib/sound'
-import { CALL } from '../config'
 
 interface Props {
   world: World
@@ -28,8 +27,8 @@ export function Result({ world, results, sticker, onAgain, onWorlds, onStickers 
     frame()
     const starMsg = stars > 0 ? `별을 ${stars}개 모았어요.` : '끝까지 다 풀었어요.'
     const msg = sticker
-      ? `${CALL}참 잘했어요! ${starMsg} 새 스티커는 ${sticker.name}!`
-      : `${CALL}참 잘했어요! ${starMsg} 스티커를 모두 모았어요!`
+      ? `참 잘했어요! ${starMsg} 새 스티커는 ${sticker.name}!`
+      : `참 잘했어요! ${starMsg} 스티커를 모두 모았어요!`
     const t = setTimeout(() => speak(msg), 300)
     return () => clearTimeout(t)
   }, [sticker, stars])
