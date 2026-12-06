@@ -15,6 +15,7 @@ export function Home({
   onShop,
   onParent,
   onLittle,
+  onHangul,
 }: {
   progress: Progress
   onStart: () => void
@@ -22,6 +23,7 @@ export function Home({
   onShop: () => void
   onParent: () => void
   onLittle: () => void
+  onHangul: () => void
 }) {
   const [gate, setGate] = useState(false)
   const goal = progress.settings.dailyGoal
@@ -44,6 +46,17 @@ export function Home({
         }}
       >
         시작하기 ▶
+      </button>
+      <button
+        className="big-btn hangul-btn"
+        onClick={() => {
+          unlockAudio()
+          sfx.tap()
+          speak('가나다 한글 놀이')
+          onHangul()
+        }}
+      >
+        가나다 한글 놀이 ▶
       </button>
       <div className="home-row">
         <button

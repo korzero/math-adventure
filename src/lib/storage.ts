@@ -54,6 +54,8 @@ export interface Progress {
   shop: { owned: string[]; equip: Partial<Record<ShopSlot, string>> }
   traced: Record<string, number> // 숫자 따라 쓰기 성공 횟수
   little: Little
+  /** 한글 놀이 종류별 기록: 푼 문제 수, 처음에 바로 맞힌 수 */
+  hangul: Record<string, { n: number; ok: number }>
 }
 
 export const ROUND_SIZES = [5, 8, 10]
@@ -82,6 +84,7 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   shop: { owned: ['b-dog', 'bg-basic'], equip: { buddy: 'b-dog', bg: 'bg-basic' } },
   traced: {},
   little: { stamps: 0, trophies: 0, plays: 0, gallery: [] },
+  hangul: {},
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -133,6 +136,16 @@ export function normalizeProgress(raw: unknown): Progress {
     },
     traced: numRecord(raw.traced),
     little: normalizeLittle(raw.little),
+    hangul: isObj(raw.hangul)
+      ? Object.fromEntries(
+          Object.entries(raw.hangul)
+            .filter(([, v]) => isObj(v))
+            .map(([k, v]) => {
+              const o = v as Record<string, unknown>
+              return [k, { n: Math.max(0, num(o.n, 0)), ok: Math.max(0, num(o.ok, 0)) }]
+            }),
+        )
+      : {},
   }
 }
 

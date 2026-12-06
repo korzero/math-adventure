@@ -1,0 +1,206 @@
+import { eulReul, hasBatchim } from '../game/korean'
+import { pick, shuffle } from '../game/questions'
+import {
+  CONSONANT_NAME,
+  EASY_CONSONANTS,
+  EASY_VOWELS,
+  WORDS,
+  compose,
+  decompose,
+  euro,
+  initialOf,
+  vowelSound,
+  type Word,
+} from './hangul'
+
+export type HangulKind = 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
+
+export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string }[] = [
+  { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
+  { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
+  { kind: 'build', emoji: '🧩', title: '글자 만들기', desc: 'ㄱ + ㅏ = 가', say: '글자 만들기! 자음과 모음을 합치면 어떤 글자가 될까?' },
+  { kind: 'blank', emoji: '✏️', title: '빈칸 글자', desc: '토 □ = 토끼', say: '빈칸 글자! 낱말에서 빠진 글자를 찾아요.' },
+  { kind: 'read', emoji: '📖', title: '낱말 읽기', desc: '읽고 그림 고르기', say: '낱말 읽기! 낱말을 읽고 맞는 그림을 골라요.' },
+  { kind: 'listen', emoji: '👂', title: '듣고 고르기', desc: '듣고 낱말 고르기', say: '듣고 고르기! 소리를 듣고 맞는 낱말을 골라요.' },
+]
+
+const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
+
+export const eunNeunW = (w: string) => (hasBatchim(w) ? '은' : '는')
+export const ieyoW = (w: string) => (hasBatchim(w) ? '이에요' : '예요')
+
+export interface Choice {
+  id: string
+  text?: string // 글자·낱말
+  emoji?: string // 그림
+  name: string // 틀렸을 때 읽어 줄 이름
+}
+
+export interface HQuestion {
+  kind: HangulKind
+  /** 화면 가운데 보여 줄 것 */
+  show: { emoji?: string; text?: string; parts?: string[]; listen?: boolean }
+  prompt: string // 화면 글
+  say: string // 읽어 줄 말
+  choices: Choice[]
+  answer: string
+  /** 맞힌 뒤 보여 줄 그림·낱말과 읽어 줄 말 */
+  reveal: { emoji?: string; text?: string; say: string }
+}
+
+const syl = (s: string): Choice => ({ id: s, text: s, name: `${s}` })
+const pic = (w: Word): Choice => ({ id: w.word, emoji: w.emoji, name: w.word })
+const txt = (w: Word): Choice => ({ id: w.word, text: w.word, name: w.word })
+
+/** 다른 보기 2개 고르기 (정답과 겹치지 않고 서로 다르게) */
+function others<T>(pool: T[], key: (x: T) => string, answerKey: string, n = 2): T[] {
+  const out: T[] = []
+  const seen = new Set([answerKey])
+  for (const x of shuffle(pool)) {
+    if (seen.has(key(x))) continue
+    seen.add(key(x))
+    out.push(x)
+    if (out.length === n) break
+  }
+  return out
+}
+
+function make(kind: HangulKind, word: Word): HQuestion {
+  const w = word.word
+  switch (kind) {
+    case 'first': {
+      const ans = w[0]
+      const dis = others(WORDS.map((x) => x.word[0]), (s) => s, ans)
+      return {
+        kind,
+        show: { emoji: word.emoji },
+        prompt: '그림 이름의 첫 글자를 골라요.',
+        say: `${w}! ${w}${eunNeunW(w)} 어떤 글자로 시작할까?`,
+        choices: shuffle([ans, ...dis]).map(syl),
+        answer: ans,
+        reveal: { text: w, say: `${ans}! ${w}` },
+      }
+    }
+    case 'read': {
+      const dis = others(WORDS, (x) => x.word, w)
+      return {
+        kind,
+        show: { text: w },
+        prompt: '낱말을 읽고 맞는 그림을 골라요.',
+        say: '이 낱말을 읽고 맞는 그림을 골라요.',
+        choices: shuffle([word, ...dis]).map(pic),
+        answer: w,
+        reveal: { emoji: word.emoji, say: `${w}! 잘 읽었어요.` },
+      }
+    }
+    case 'listen': {
+      // 비슷한 낱말(첫 글자가 같거나 글자 수가 같은 것)을 먼저 보기로
+      const similar = WORDS.filter((x) => x.word !== w && (x.word[0] === w[0] || x.word.length === w.length))
+      const dis = others(similar.length >= 2 ? similar : WORDS, (x) => x.word, w)
+      return {
+        kind,
+        show: { listen: true },
+        prompt: '잘 듣고 맞는 낱말을 골라요.',
+        say: `${w}! ${w}${eulReul(w)} 찾아요.`,
+        choices: shuffle([word, ...dis]).map(txt),
+        answer: w,
+        reveal: { emoji: word.emoji, text: w, say: `${w}!` },
+      }
+    }
+    case 'sound': {
+      const c = initialOf(w)
+      const name = CONSONANT_NAME[c] ?? c
+      const dis = others(
+        WORDS.filter((x) => initialOf(x.word) !== c),
+        (x) => initialOf(x.word),
+        c,
+      )
+      return {
+        kind,
+        show: { text: c },
+        prompt: `${c}${euro(name)} 시작하는 그림을 찾아요.`,
+        say: `${name}${euro(name)} 시작하는 것을 찾아요.`,
+        choices: shuffle([word, ...dis]).map(pic),
+        answer: w,
+        reveal: { text: w, say: `${w}! ${w[0]}, ${name}${euro(name)} 시작해요.` },
+      }
+    }
+    case 'blank': {
+      const i = Math.floor(Math.random() * w.length)
+      const ans = w[i]
+      const d = decompose(ans)!
+      // 모음이 같은 글자와 자음이 같은 글자로 헷갈리게
+      const sameVowel = EASY_CONSONANTS.filter((x) => x !== d.cho).map((x) => compose(x, d.jung, d.jong))
+      // 헷갈리기 쉬운 기본 모음만 써서 낯선 글자(떌 같은)가 나오지 않게
+      const sameCons = BASIC_VOWELS.filter((x) => x !== d.jung).map((x) => compose(d.cho, x, d.jong))
+      // 겹모음·이중모음(돼, 원, 양 등)은 모음을 그대로 두면 낯선 글자가 되므로 자음 같은 글자만 씁니다
+      const dis = BASIC_VOWELS.includes(d.jung)
+        ? [...others(sameVowel, (s) => s, ans, 1), ...others(sameCons, (s) => s, ans, 1)]
+        : others(sameCons, (s) => s, ans, 2)
+      return {
+        kind,
+        show: { emoji: word.emoji, parts: [...w].map((ch, k) => (k === i ? '?' : ch)) },
+        prompt: '빈칸에 들어갈 글자를 골라요.',
+        say: `${w}! 빈칸에 들어갈 글자는 무엇일까?`,
+        choices: shuffle([ans, ...dis]).map(syl),
+        answer: ans,
+        reveal: { text: w, say: `${ans}! ${w}` },
+      }
+    }
+    case 'build':
+      throw new Error('build는 makeBuild를 씁니다')
+  }
+}
+
+function makeBuild(): HQuestion {
+  const c = pick(EASY_CONSONANTS)
+  const v = pick(EASY_VOWELS)
+  const ans = compose(c, v)
+  const dis = [
+    ...others(EASY_VOWELS.map((x) => compose(c, x)), (s) => s, ans, 1),
+    ...others(EASY_CONSONANTS.map((x) => compose(x, v)), (s) => s, ans, 1),
+  ]
+  const name = CONSONANT_NAME[c]
+  const vs = vowelSound(v)
+  // 이 글자로 시작하는 낱말이 있으면 함께 알려 줍니다
+  const ex = WORDS.find((x) => x.word[0] === ans)
+  return {
+    kind: 'build',
+    show: { parts: [c, '+', v, '=', '?'] },
+    prompt: '자음과 모음을 합치면 어떤 글자가 될까요?',
+    say: `${name}에 ${vs}를 더하면 어떤 글자가 될까?`,
+    choices: shuffle([ans, ...dis]).map(syl),
+    answer: ans,
+    reveal: ex ? { emoji: ex.emoji, text: ex.word, say: `${ans}! ${ex.word}의 ${ans}` } : { say: `${ans}!` },
+  }
+}
+
+export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
+  if (kind === 'build') {
+    const out: HQuestion[] = []
+    const seen = new Set<string>()
+    for (let guard = 0; out.length < count && guard < 200; guard++) {
+      const q = makeBuild()
+      if (seen.has(q.answer)) continue
+      seen.add(q.answer)
+      out.push(q)
+    }
+    return out
+  }
+  // 한 글자 낱말은 첫 글자·빈칸 문제에 맞지 않아요
+  const pool = WORDS.filter((x) => (kind === 'blank' || kind === 'first' ? x.word.length >= 2 : true))
+  // 첫소리 찾기는 한 판에 같은 자음이 두 번 나오지 않게
+  const words: Word[] = []
+  const used = new Set<string>()
+  for (const x of shuffle(pool)) {
+    const key = kind === 'sound' ? initialOf(x.word) : kind === 'first' ? x.word[0] : x.word
+    if (used.has(key)) continue
+    used.add(key)
+    words.push(x)
+    if (words.length === count) break
+  }
+  // 그래도 모자라면 겹쳐서라도 채웁니다
+  while (words.length < count) words.push(pick(pool))
+  return words.map((x) => make(kind, x))
+}
+

@@ -1777,3 +1777,75 @@ button {
   .art-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- 가나다 한글 놀이 ---------- */
+.big-btn.hangul-btn {
+  background: #6fc3ff;
+  color: #fff;
+  box-shadow: 0 6px 0 #3f97d6;
+  font-size: clamp(22px, 3.8vmin, 34px);
+}
+.hangul-menu {
+  background: linear-gradient(180deg, #eaf6ff 0%, #d6ecff 100%);
+}
+.hangul-menu .little-card { background: #fff; }
+.hk-first { background: #fff1b8 !important; }
+.hk-sound { background: #ffd6e8 !important; }
+.hk-build { background: #d4f5dd !important; }
+.hk-blank { background: #ffe0c7 !important; }
+.hk-read { background: #dcebff !important; }
+.hk-listen { background: #eadcff !important; }
+.hk-desc { font-size: clamp(16px, 2.6vmin, 22px); opacity: 0.65; }
+.hangul-game {
+  background: linear-gradient(180deg, #f2faff 0%, #dbeeff 100%);
+}
+.h-scene {
+  flex-direction: column;
+  gap: clamp(6px, 1.6vmin, 16px);
+}
+.h-emoji { font-size: clamp(90px, 20vmin, 190px); line-height: 1.1; animation: pop-in 0.4s; }
+.h-word {
+  font-size: clamp(64px, 13vmin, 130px);
+  background: #fff;
+  border-radius: 32px;
+  padding: 0.05em 0.5em;
+  box-shadow: var(--shadow);
+  letter-spacing: 0.08em;
+  animation: pop-in 0.4s;
+}
+.h-word.jamo { color: var(--primary); padding: 0.05em 0.45em; }
+.h-parts { display: flex; align-items: center; gap: clamp(8px, 1.6vmin, 16px); font-size: clamp(56px, 11vmin, 110px); }
+.h-char {
+  background: #fff;
+  border-radius: 24px;
+  padding: 0 0.25em;
+  box-shadow: var(--shadow);
+}
+.h-box {
+  min-width: 1.3em;
+  text-align: center;
+  border: 5px dashed var(--primary);
+  border-radius: 24px;
+  color: var(--primary);
+  background: rgba(255, 255, 255, 0.6);
+}
+.h-box.solved { border: 5px solid var(--good); color: var(--good); background: #fff; animation: boing 0.5s; }
+.h-listen {
+  font-size: clamp(70px, 14vmin, 130px);
+  background: #fff;
+  border-radius: 50%;
+  width: 1.9em;
+  height: 1.9em;
+  box-shadow: var(--shadow);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.h-reveal { display: flex; align-items: center; gap: 16px; animation: pop-in 0.4s; }
+.h-reveal-emoji { font-size: clamp(64px, 12vmin, 110px); }
+.h-reveal-text { font-size: clamp(40px, 8vmin, 72px); color: var(--good); }
+.h-choice.pic { font-size: clamp(60px, 10vmin, 96px); }
+.h-choice.word {
+  width: auto;
+  min-width: clamp(150px, 22vmin, 220px);
+  padding: 0 0.4em;
+  font-size: clamp(36px, 6.4vmin, 60px);
+}

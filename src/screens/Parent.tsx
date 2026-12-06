@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
 import { levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
+import { HANGUL_KINDS } from '../hangul/questions'
 import {
   dateKey,
   exportBackup,
@@ -168,6 +169,28 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
               </span>
             ))}
           </div>
+        </section>
+
+        <section className="p-card">
+          <h3>가나다 한글 놀이</h3>
+          <div className="little-stats">
+            {HANGUL_KINDS.map((k) => {
+              const st = progress.hangul[k.kind]
+              return (
+                <span key={k.kind}>
+                  {k.emoji} {k.title}{' '}
+                  {st?.n ? (
+                    <>
+                      <b>{Math.round((st.ok / st.n) * 100)}%</b> ({st.n}문제)
+                    </>
+                  ) : (
+                    '–'
+                  )}
+                </span>
+              )
+            })}
+          </div>
+          <p className="p-note">처음에 바로 맞힌 비율입니다. 한글 놀이도 별·스티커·하루 목표·이용 시간에 함께 들어갑니다.</p>
         </section>
 
         <section className="p-card">

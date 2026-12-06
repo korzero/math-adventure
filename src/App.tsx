@@ -33,6 +33,9 @@ import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './lit
 import { Coloring } from './little/Coloring'
 import { Memory } from './little/Memory'
 import { Quiz } from './little/Quiz'
+import { HangulMenu } from './hangul/HangulMenu'
+import { HangulGame } from './hangul/HangulGame'
+import type { HangulKind } from './hangul/questions'
 
 const GOAL_BONUS = 5
 const TICK = 5 // 이용 시간을 재는 간격(초)
@@ -61,6 +64,8 @@ type Screen =
   | { name: 'shop' }
   | { name: 'rest' }
   | { name: 'little' }
+  | { name: 'hangul' }
+  | { name: 'hangul-game'; kind: HangulKind; round: number }
   | { name: 'little-play'; kind: LittleKind; round: number }
   | { name: 'little-done'; kind: LittleKind; trophy: boolean }
 
@@ -69,6 +74,10 @@ interface Finish {
   level?: Level
   attempts: Attempt[]
   extraStars?: number
+  /** 결과 화면의 별 줄 (기본: attempts의 정답 여부) */
+  results?: boolean[]
+  /** 학습 기록 말고 따로 남길 것 (한글 놀이 기록 등) */
+  patch?: (p: Progress) => Progress
   again: Screen
   back: Screen
 }
@@ -76,7 +85,7 @@ interface Finish {
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
-  const playing = screen.name === 'game' || screen.name === 'mini'
+  const playing = screen.name === 'game' || screen.name === 'mini' || screen.name === 'hangul-game'
 
   useEffect(() => saveProgress(progress), [progress])
   useEffect(() => setSlowSpeech(progress.settings.slowSpeech), [progress.settings.slowSpeech])
@@ -97,14 +106,14 @@ export default function App() {
 
   const go = (next: Screen) => {
     // 시간을 다 썼으면 새 판 대신 쉬는 화면
-    if ((next.name === 'game' || next.name === 'mini') && overTimeLimit(progress)) {
+    if ((next.name === 'game' || next.name === 'mini' || next.name === 'hangul-game') && overTimeLimit(progress)) {
       stopSpeaking()
       setScreen({ name: 'rest' })
     } else setScreen(next)
   }
 
-  const finishRound = ({ world, level, attempts, extraStars = 0, again, back }: Finish) => {
-    const p = progress
+  const finishRound = ({ world, level, attempts, extraStars = 0, results, patch, again, back }: Finish) => {
+    const p = patch ? patch(progress) : progress
     const earned = attempts.filter((a) => a.ok).length + extraStars
     const missingHere = world.stickers.filter((s) => !p.stickers.includes(s.id))
     const missingAll = ALL_STICKERS.filter((s) => !p.stickers.includes(s.id))
@@ -146,7 +155,7 @@ export default function App() {
     setScreen({
       name: 'result',
       world,
-      results: attempts.map((a) => a.ok),
+      results: results ?? attempts.map((a) => a.ok),
       earned,
       sticker,
       daily: { done, goal, justReached, bonus, streak: goalStreak(next) },
@@ -191,6 +200,7 @@ export default function App() {
           onShop={() => setScreen({ name: 'shop' })}
           onParent={() => setScreen({ name: 'parent' })}
           onLittle={() => setScreen({ name: 'little' })}
+          onHangul={() => setScreen({ name: 'hangul' })}
         />
       )
     case 'worlds':
@@ -296,6 +306,39 @@ export default function App() {
           onExtend={() => {
             setProgress({ ...progress, daily: { ...todayDaily(progress), extended: true } })
             setScreen({ name: 'home' })
+          }}
+        />
+      )
+    case 'hangul':
+      return (
+        <HangulMenu
+          stars={progress.stars}
+          onBack={() => setScreen({ name: 'home' })}
+          onPick={(kind) => go({ name: 'hangul-game', kind, round: Date.now() })}
+        />
+      )
+    case 'hangul-game':
+      return (
+        <HangulGame
+          key={screen.round}
+          kind={screen.kind}
+          count={progress.settings.roundSize}
+          voicePraise={progress.settings.voicePraise}
+          onBack={() => setScreen({ name: 'hangul' })}
+          onFinish={(results) => {
+            const ok = results.filter(Boolean).length
+            finishRound({
+              world: pick(WORLDS),
+              attempts: [],
+              extraStars: ok,
+              results,
+              patch: (p) => {
+                const cur = p.hangul[screen.kind] ?? { n: 0, ok: 0 }
+                return { ...p, hangul: { ...p.hangul, [screen.kind]: { n: cur.n + results.length, ok: cur.ok + ok } } }
+              },
+              again: { ...screen, round: Date.now() },
+              back: { name: 'hangul' },
+            })
           }}
         />
       )
