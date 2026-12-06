@@ -54,6 +54,10 @@ import { makeDictationRound, storyRound } from './hangul/more'
 import { todayWord } from './hangul/words'
 import { THINK_KINDS, makeThinkRound } from './think/questions'
 import { Sudoku } from './think/Sudoku'
+import { SpotDiff } from './think/SpotDiff'
+import { NumberOrder } from './think/NumberOrder'
+import { DiceRoad } from './think/DiceRoad'
+import { PictureBook } from './hangul/PictureBook'
 import { Mirror } from './think/Mirror'
 import { Simon } from './think/Simon'
 
@@ -339,6 +343,9 @@ export default function App() {
       if (think.kind === 'sudoku') return <Sudoku key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'mirror') return <Mirror key={k} {...common} onFinish={finishThink} />
       if (think.kind === 'simon') return <Simon key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'diff') return <SpotDiff key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'order') return <NumberOrder key={k} {...common} onFinish={finishThink} />
+      if (think.kind === 'dice') return <DiceRoad key={k} {...common} onFinish={finishThink} />
       return (
         <ChoiceGame
           key={k}
@@ -438,6 +445,15 @@ export default function App() {
           <Dictation
             key={screen.round}
             make={() => makeDictationRound(progress.settings.roundSize)}
+            voicePraise={progress.settings.voicePraise}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onFinish={finishHangul}
+          />
+        )
+      if (kind === 'book')
+        return (
+          <PictureBook
+            key={screen.round}
             voicePraise={progress.settings.voicePraise}
             onBack={() => setScreen({ name: 'hangul' })}
             onFinish={finishHangul}

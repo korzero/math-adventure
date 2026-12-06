@@ -8,7 +8,7 @@ import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
-import { Equations, Groups, HundredChart, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
+import { Equations, Groups, Hands, HundredChart, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture } from './ChoiceViews'
 
 interface Props {
   /** 한 판의 문제를 만드는 함수 (처음 한 번만 부릅니다) */
@@ -120,7 +120,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </button>
         )}
         {s.passage && <Passage text={s.passage} />}
-        {s.emoji && <span className={`h-emoji${s.coins || (q.kind === 'feel' && s.text) ? ' small' : ''}`}>{s.emoji}</span>}
+        {s.emoji && <span className={`h-emoji${s.coins || ((q.kind === 'feel' || q.kind === 'safety') && s.text) ? ' small' : ''}`}>{s.emoji}</span>}
         {s.chart && <HundredChart {...s.chart} solved={solved} />}
         {s.pairs && <Pairs {...s.pairs} solved={solved} />}
         {s.shape && <ShapeIcon s={s.shape} big dots={solved && q.kind === 'plane' && /^\d$/.test(q.answer)} />}
@@ -129,6 +129,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         {s.groups && <Groups {...s.groups} solved={solved} />}
         {s.ruler && <Ruler {...s.ruler} solved={solved} />}
         {s.sentence && <SentenceMark {...s.sentence} solved={solved} />}
+        {s.hands && <Hands hands={s.hands} dashed={!!s.handsMax} solved={solved} />}
         {s.clock && <Clock h={s.clock.h} m={s.clock.m} />}
         {s.coins && (
           <div className="coins">
@@ -205,7 +206,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </div>
         )}
         {s.text && !s.parts && (
-          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${q.kind === 'feel' || q.kind === 'manners' ? ' sentence' : ''}`}>{s.text}</span>
+          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${q.kind === 'feel' || q.kind === 'manners' || q.kind === 'safety' ? ' sentence' : ''}`}>{s.text}</span>
         )}
         {solved && (
           <div className="h-reveal">
@@ -232,7 +233,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           q.choices.map((c) => (
             <button
               key={c.id}
-              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && c.text.length > 1 && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || (q.kind === 'feel' && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
+              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && (c.text.length > 1 || c.emoji) && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || ((q.kind === 'feel' || q.kind === 'safety') && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
               disabled={wrong.includes(c.id)}
               aria-label={c.name}
               onClick={() => choose(c)}

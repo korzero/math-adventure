@@ -40,6 +40,8 @@ export interface ChoiceQuestion {
     ruler?: { bars: { emoji: string; name: string; len: number }[]; unit: Unit; more?: Unit } // 길이 재기 (len: 작은 칸 수, more: 맞힌 뒤 함께 보여 줄 단위)
     passage?: string // 들려줄 이야기
     sentence?: { text: string; mark: string } // 문장 부호 (끝에 빈칸)
+    hands?: number[] // 손마다 펴진 손가락 수 (손가락 수)
+    handsMax?: boolean // 접힌 손가락도 또렷하게 (열이 되려면)
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말

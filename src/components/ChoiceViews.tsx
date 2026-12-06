@@ -162,3 +162,52 @@ export function SentenceMark({ text, mark, solved }: { text: string; mark: strin
     </div>
   )
 }
+
+/** 손가락 수: 펴진 손가락은 길게, 접힌 손가락은 짧게. 검지·중지·약지·새끼·엄지 차례로 펴요 */
+function Hand({ up, flip, dashed }: { up: number; flip: boolean; dashed: boolean }) {
+  const fingers = [
+    { x: 27, top: 14 },
+    { x: 41, top: 6 },
+    { x: 55, top: 12 },
+    { x: 69, top: 24 },
+  ]
+  return (
+    <svg viewBox="0 0 100 120" className="hand-svg" style={flip ? { transform: 'scaleX(-1)' } : undefined} aria-hidden>
+      {fingers.map((f, i) => {
+        const open = i < up
+        return (
+          <rect
+            key={i}
+            x={f.x}
+            y={open ? f.top : 50}
+            width="13"
+            height={open ? 66 - f.top : 18}
+            rx="6.5"
+            className={open ? 'hand-on' : dashed ? 'hand-off dashed' : 'hand-off'}
+          />
+        )
+      })}
+      {/* 엄지 */}
+      <rect
+        x={up >= 5 ? 2 : 14}
+        y={up >= 5 ? 58 : 62}
+        width={up >= 5 ? 30 : 20}
+        height="13"
+        rx="6.5"
+        transform={up >= 5 ? 'rotate(-35 22 64)' : 'rotate(-10 22 64)'}
+        className={up >= 5 ? 'hand-on' : dashed ? 'hand-off dashed' : 'hand-off'}
+      />
+      <rect x="22" y="54" width="62" height="58" rx="20" className="hand-palm" />
+    </svg>
+  )
+}
+
+export function Hands({ hands, dashed, solved }: { hands: number[]; dashed: boolean; solved: boolean }) {
+  return (
+    <div className={`hands-row${solved ? ' solved' : ''}`}>
+      {hands.map((n, i) => (
+        <Hand key={i} up={n} flip={i === 0} dashed={dashed} />
+      ))}
+    </div>
+  )
+}
