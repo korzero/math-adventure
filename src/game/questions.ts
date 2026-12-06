@@ -1,4 +1,5 @@
 import type { Level, Op, Scenario, World } from './data'
+import { countWord, eunNeun, iGa, nativeNum, waGwa } from './korean'
 
 export interface Fact {
   op: Op
@@ -13,13 +14,12 @@ export interface Question extends Fact {
   review?: boolean
 }
 
-export const NATIVE = ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
-export const COUNT_WORDS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
+export { countWord, nativeNum }
 
 export const rand = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1))
 export const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]
 
-function shuffle<T>(arr: T[]): T[] {
+export function shuffle<T>(arr: T[]): T[] {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -28,41 +28,90 @@ function shuffle<T>(arr: T[]): T[] {
   return a
 }
 
+/*
+ * 문제 종류별 a, b의 뜻
+ *   add, carry: a + b          sub: a − b
+ *   ten: a + ? = 10 (b=10)     split: a = b + ?
+ *   compare: a와 b 중 큰 수     sequence: a부터 5개, b번째(0~4)가 빈칸
+ *   match: 숫자 a만큼 있는 그림 고르기 (b는 쓰지 않음)
+ */
 export function answerOf({ op, a, b }: Fact): number {
-  if (op === 'add') return a + b
-  if (op === 'ten') return 10 - a
-  return a - b // sub, split
+  switch (op) {
+    case 'add':
+    case 'carry':
+      return a + b
+    case 'ten':
+      return 10 - a
+    case 'sub':
+    case 'split':
+      return a - b
+    case 'compare':
+      return Math.max(a, b)
+    case 'sequence':
+      return a + b
+    case 'match':
+      return a
+  }
 }
 
 const fixTen = (f: Fact): Fact => (f.op === 'ten' ? { op: 'ten', a: f.a, b: 10 } : f)
 
 export const factKey = (f: Fact) => `${f.op}:${f.a},${f.b}`
 
-/** 정답 근처의 보기 3개(오름차순) */
-function makeChoices(answer: number): number[] {
-  const near = [-2, -1, 1, 2].map((d) => answer + d).filter((x) => x >= 1 && x <= 10)
+/** 정답 근처의 보기 3개. 크기 비교는 왼쪽·오른쪽 두 수 그대로. */
+export function makeChoices(answer: number, lo = 1, hi = 10): number[] {
+  const near = [-2, -1, 1, 2].map((d) => answer + d).filter((x) => x >= lo && x <= hi)
   return [answer, ...shuffle(near).slice(0, 2)].sort((x, y) => x - y)
+}
+
+function choicesFor(f: Fact, answer: number): number[] {
+  if (f.op === 'compare') return [f.a, f.b]
+  if (f.op === 'carry') return makeChoices(answer, 1, 20)
+  return makeChoices(answer)
 }
 
 function randomFact(level: Level): Fact {
   const op = pick(level.ops)
-  if (op === 'ten') return { op, a: rand(1, 9), b: 10 }
-  const total = rand(level.min, level.max)
-  if (op === 'add') {
-    const a = rand(1, total - 1)
-    return { op, a, b: total - a }
+  switch (op) {
+    case 'ten':
+      return { op, a: rand(1, 9), b: 10 }
+    case 'compare': {
+      const a = rand(level.min, level.max)
+      let b = rand(level.min, level.max)
+      while (b === a) b = rand(level.min, level.max)
+      return { op, a, b }
+    }
+    case 'sequence':
+      return { op, a: rand(level.min, level.max), b: rand(0, 4) }
+    case 'match':
+      return { op, a: rand(level.min, level.max), b: 0 }
+    case 'carry': {
+      // 8 + 5 처럼 10을 넘는 덧셈 (a는 6~9, 합은 11~18)
+      const a = rand(6, 9)
+      const b = rand(11 - a, 9)
+      return { op, a, b }
+    }
+    case 'add': {
+      const total = rand(level.min, level.max)
+      const a = rand(1, total - 1)
+      return { op, a, b: total - a }
+    }
+    case 'sub':
+    case 'split': {
+      const total = rand(level.min, level.max)
+      return { op, a: total, b: rand(1, total - 1) }
+    }
   }
-  // sub, split: a = 전체, b = 빠지는(보이는) 부분
-  return { op, a: total, b: rand(1, total - 1) }
 }
 
 export function fromFact(world: World, fact: Fact, prev?: Scenario): Question {
   const f = fixTen(fact)
-  const candidates = world.scenarios.filter((s) => s.op === f.op)
+  const storyOp: Op = f.op === 'carry' ? 'add' : f.op
+  const candidates = world.scenarios.filter((s) => s.op === storyOp)
   const fresh = candidates.filter((s) => s !== prev)
   const scenario = pick(fresh.length ? fresh : candidates)
   const answer = answerOf(f)
-  return { ...f, answer, scenario, choices: makeChoices(answer) }
+  return { ...f, answer, scenario, choices: choicesFor(f, answer) }
 }
 
 /** review: 최근에 틀린 문제. 한 판에 최대 2개를 섞어 다시 냅니다. */
@@ -89,21 +138,51 @@ export function makeRound(world: World, level: Level, review: Fact[] = [], count
   return out
 }
 
+/** 덧셈·뺄셈 미니게임용 문제(10까지) */
+export function randomArithmetic(): Fact {
+  if (Math.random() < 0.5) {
+    const total = rand(2, 10)
+    const a = rand(1, total - 1)
+    return { op: 'add', a, b: total - a }
+  }
+  const a = rand(2, 10)
+  return { op: 'sub', a, b: rand(1, a - 1) }
+}
+
 export function storyText(q: Question, forSpeech: boolean): string {
   const { unit } = q.scenario
-  const n = forSpeech ? (x: number) => `${NATIVE[x]} ${unit}` : (x: number) => `${x}${unit}`
+  const n = forSpeech ? (x: number) => `${nativeNum(x)} ${unit}` : (x: number) => `${x}${unit}`
   return q.scenario.text(q.a, q.b, n)
 }
 
-/** 한자어 숫자 읽기(이, 사, 오, 구 …)에 맞는 조사 */
-const vowelEnd = (x: number) => [2, 4, 5, 9].includes(x)
-const eunNeun = (x: number) => (vowelEnd(x) ? '는' : '은')
-const waGwa = (x: number) => (vowelEnd(x) ? '와' : '과')
+/** 숫자만 모드에서 읽어 주는 질문 */
+export function equationQuestion(f: Fact): string {
+  const { a, b } = f
+  switch (f.op) {
+    case 'add':
+    case 'carry':
+      return `${a} 더하기 ${b}${eunNeun(b)}?`
+    case 'sub':
+      return `${a} 빼기 ${b}${eunNeun(b)}?`
+    case 'ten':
+      return `${a} 더하기 몇이 10일까?`
+    case 'split':
+      return `${a}${eunNeun(a)} ${b}${waGwa(b)} 몇으로 가를 수 있을까?`
+    default:
+      return ''
+  }
+}
 
-export function equationSpeech(q: Question): string {
-  const { a, b, answer: c } = q
+export function sequenceNumbers(f: Fact): number[] {
+  return Array.from({ length: 5 }, (_, i) => f.a + i)
+}
+
+export function equationSpeech(q: Fact): string {
+  const { a, b } = q
+  const c = answerOf(q)
   switch (q.op) {
     case 'add':
+    case 'carry':
       return `${a} 더하기 ${b}${eunNeun(b)} ${c}`
     case 'sub':
       return `${a} 빼기 ${b}${eunNeun(b)} ${c}`
@@ -111,14 +190,24 @@ export function equationSpeech(q: Question): string {
       return `${a} 더하기 ${c}${eunNeun(c)} 10`
     case 'split':
       return `${a}${eunNeun(a)} ${b}${waGwa(b)} ${c}`
+    case 'compare': {
+      const small = Math.min(a, b)
+      return `${c}${iGa(c)} ${small}보다 커요`
+    }
+    case 'sequence':
+      return sequenceNumbers(q).join(', ')
+    case 'match':
+      return `${countWord(a)}, 숫자 ${a}`
   }
 }
 
 export type EqPart = number | '+' | '−' | '=' | '?'
 
-export function equationParts(f: Fact): EqPart[] {
+/** 화면에 보여 줄 식. 식이 없는 문제는 null */
+export function equationParts(f: Fact): EqPart[] | null {
   switch (f.op) {
     case 'add':
+    case 'carry':
       return [f.a, '+', f.b, '=', '?']
     case 'sub':
       return [f.a, '−', f.b, '=', '?']
@@ -126,13 +215,28 @@ export function equationParts(f: Fact): EqPart[] {
       return [f.a, '+', '?', '=', 10]
     case 'split':
       return [f.a, '=', f.b, '+', '?']
+    case 'compare':
+      return [f.a, '?', f.b]
+    default:
+      return null
   }
 }
 
+/** 식의 ? 자리에 정답 대신 보여 줄 것 (크기 비교는 부등호) */
+export const solvedMark = (f: Fact): string =>
+  f.op === 'compare' ? (f.a > f.b ? '>' : '<') : String(answerOf(f))
+
 /** 보호자 화면용 "8 − 5 = 3" */
 export function factText(f: Fact): string {
-  const ans = String(answerOf(f))
-  return equationParts(fixTen(f))
-    .map((p) => (p === '?' ? ans : String(p)))
+  if (f.op === 'sequence') {
+    const c = answerOf(f)
+    return sequenceNumbers(f)
+      .map((n) => (n === c ? `[${n}]` : String(n)))
+      .join(' ')
+  }
+  if (f.op === 'match') return `숫자 ${f.a} 그림`
+  const mark = solvedMark(f)
+  return (equationParts(fixTen(f)) ?? [])
+    .map((p) => (p === '?' ? mark : String(p)))
     .join(' ')
 }

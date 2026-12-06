@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { LEVELS, WORLDS, type Level, type World } from '../game/data'
-import { rand } from '../game/questions'
+import { SECTIONS, WORLDS, levelById, type Level, type World } from '../game/data'
+import { masteredLevels, recommendedLevel } from '../game/stats'
 import { TopBar } from '../components/TopBar'
+import { Buddy } from '../components/Buddy'
+import { ParentGate } from '../components/ParentGate'
 import { bestKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
@@ -10,11 +12,13 @@ export function Home({
   progress,
   onStart,
   onStickers,
+  onShop,
   onParent,
 }: {
   progress: Progress
   onStart: () => void
   onStickers: () => void
+  onShop: () => void
   onParent: () => void
 }) {
   const [gate, setGate] = useState(false)
@@ -23,15 +27,10 @@ export function Home({
   const streak = goalStreak(progress)
 
   return (
-    <div className="screen home">
+    <div className={`screen home ${progress.shop.equip.bg ?? 'bg-basic'}`}>
       <TopBar stars={progress.stars} />
-      <div className="home-heroes">
-        <span>🐶</span>
-        <span>🦖</span>
-        <span>🚗</span>
-      </div>
+      <Buddy equip={progress.shop.equip} />
       <h1 className="title">숫자 모험</h1>
-      <p className="subtitle">더하기 · 빼기 놀이</p>
       <DailyGoal done={done} goal={goal} streak={streak} />
       <button
         className="big-btn primary"
@@ -44,17 +43,30 @@ export function Home({
       >
         시작하기 ▶
       </button>
-      <button
-        className="big-btn secondary"
-        onClick={() => {
-          unlockAudio()
-          sfx.tap()
-          speak('스티커북')
-          onStickers()
-        }}
-      >
-        📒 스티커북
-      </button>
+      <div className="home-row">
+        <button
+          className="big-btn secondary half"
+          onClick={() => {
+            unlockAudio()
+            sfx.tap()
+            speak('스티커북')
+            onStickers()
+          }}
+        >
+          📒 스티커북
+        </button>
+        <button
+          className="big-btn secondary half"
+          onClick={() => {
+            unlockAudio()
+            sfx.tap()
+            speak('꾸미기 가게')
+            onShop()
+          }}
+        >
+          🛍️ 꾸미기
+        </button>
+      </div>
       <button className="parent-link" onClick={() => setGate(true)}>
         보호자
       </button>
@@ -88,48 +100,17 @@ export function DailyGoal({ done, goal, streak }: { done: number; goal: number; 
   )
 }
 
-/** 아이가 우연히 들어가지 않도록 곱셈 문제로 잠급니다 */
-function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel: () => void }) {
-  const [[x, y], setPair] = useState(() => [rand(6, 9), rand(6, 9)])
-  const [input, setInput] = useState('')
-  const [bad, setBad] = useState(false)
-
-  const press = (k: string) => {
-    if (k === '⌫') return setInput((v) => v.slice(0, -1))
-    if (k === '확인') {
-      if (Number(input) === x * y) return onPass()
-      setBad(true)
-      setInput('')
-      setPair([rand(6, 9), rand(6, 9)])
-      setTimeout(() => setBad(false), 500)
-      return
-    }
-    setInput((v) => (v.length < 3 ? v + k : v))
-  }
-
-  return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className={`modal${bad ? ' shake' : ''}`} onClick={(e) => e.stopPropagation()}>
-        <h2>보호자 확인</h2>
-        <p className="gate-q">
-          {x} × {y} = <span className="gate-input">{input || '\u00a0'}</span>
-        </p>
-        <div className="keypad">
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '확인'].map((k) => (
-            <button key={k} className={k === '확인' ? 'ok' : ''} onClick={() => press(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-        <button className="modal-close" onClick={onCancel}>
-          닫기
-        </button>
-      </div>
-    </div>
-  )
-}
-
-export function Worlds({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (w: World) => void }) {
+export function Worlds({
+  stars,
+  onBack,
+  onPick,
+  onPlayground,
+}: {
+  stars: number
+  onBack: () => void
+  onPick: (w: World) => void
+  onPlayground: () => void
+}) {
   return (
     <div className="screen worlds">
       <TopBar onBack={onBack} backIcon="🏠" stars={stars}>
@@ -151,6 +132,18 @@ export function Worlds({ stars, onBack, onPick }: { stars: number; onBack: () =>
             <span className="world-deco">{w.deco.slice(0, 3).join(' ')}</span>
           </button>
         ))}
+        <button
+          className="world-card world-play"
+          onClick={() => {
+            sfx.tap()
+            speak('놀이터! 풍선 터뜨리기, 공룡 징검다리, 숫자 쓰기!')
+            onPlayground()
+          }}
+        >
+          <span className="world-emoji">🎪</span>
+          <span className="world-name">놀이터</span>
+          <span className="world-deco">🎈 🦖 ✏️</span>
+        </button>
       </div>
     </div>
   )
@@ -161,12 +154,18 @@ export function Levels({
   progress,
   onBack,
   onPick,
+  onNumbersOnly,
 }: {
   world: World
   progress: Progress
   onBack: () => void
   onPick: (l: Level) => void
+  onNumbersOnly: (on: boolean) => void
 }) {
+  const mastered = masteredLevels(progress.log)
+  const rec = recommendedLevel(progress.log)
+  const np = progress.settings.numbersOnly
+
   return (
     <div className={`screen levels world-bg-${world.id}`}>
       <Deco world={world} />
@@ -175,27 +174,55 @@ export function Levels({
           {world.emoji} {world.name}
         </h2>
       </TopBar>
-      <div className="level-grid">
-        {LEVELS.map((l) => {
-          const best = progress.best[bestKey(world.id, l.id)]
-          return (
-            <button
-              key={l.id}
-              className="level-card"
-              onClick={() => {
-                sfx.tap()
-                speak(`${l.label}, ${l.sub}`)
-                onPick(l)
-              }}
-            >
-              <span className="level-num">{l.id}</span>
-              <span className="level-icon">{l.icon}</span>
-              <span className="level-label">{l.label}</span>
-              <span className="level-sub">{l.sub}</span>
-              <span className="level-best">{best !== undefined ? '⭐'.repeat(best) || '👍' : '　'}</span>
-            </button>
-          )
-        })}
+      <div className="mode-toggle" role="group" aria-label="보기 방식">
+        {[false, true].map((on) => (
+          <button
+            key={String(on)}
+            className={np === on ? 'on' : ''}
+            onClick={() => {
+              sfx.tap()
+              speak(on ? '숫자만 보고 풀어 볼까?' : '그림을 보면서 풀어요')
+              onNumbersOnly(on)
+            }}
+          >
+            {on ? '🔢 숫자만' : '🖼️ 그림 보기'}
+          </button>
+        ))}
+      </div>
+      <div className="level-sections">
+        {SECTIONS.map((sec) => (
+          <section key={sec.title} className="level-section">
+            <h3>{sec.title}</h3>
+            <div className="level-grid">
+              {sec.levels.map((id) => {
+                const l = levelById(id)!
+                const best = progress.best[bestKey(world.id, l.id)]
+                return (
+                  <button
+                    key={l.id}
+                    className={`level-card${rec === l.id ? ' recommended' : ''}`}
+                    onClick={() => {
+                      sfx.tap()
+                      speak(`${l.label}, ${l.sub}`)
+                      onPick(l)
+                    }}
+                  >
+                    {rec === l.id && <span className="rec-ribbon">추천!</span>}
+                    <span className="level-icon">{l.icon}</span>
+                    <span className="level-text">
+                      <span className="level-label">{l.label}</span>
+                      <span className="level-sub">{l.sub}</span>
+                      <span className="level-best">
+                        {mastered.has(l.id) ? '👑 ' : ''}
+                        {best !== undefined ? '⭐'.repeat(best) || '👍' : ''}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   )
@@ -209,6 +236,67 @@ export function Deco({ world }: { world: World }) {
           {d}
         </span>
       ))}
+    </div>
+  )
+}
+
+export type MiniKind = 'balloon' | 'stones' | 'trace'
+
+export function Playground({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (k: MiniKind) => void }) {
+  const games: { kind: MiniKind; emoji: string; name: string; desc: string; say: string }[] = [
+    { kind: 'balloon', emoji: '🎈', name: '풍선 터뜨리기', desc: '정답 풍선을 톡!', say: '풍선 터뜨리기! 정답이 적힌 풍선을 터뜨려요.' },
+    { kind: 'stones', emoji: '🦖', name: '공룡 징검다리', desc: '앞으로 뒤로 폴짝', say: '공룡 징검다리! 공룡이 몇 번 돌에 갈까요?' },
+    { kind: 'trace', emoji: '✏️', name: '숫자 쓰기', desc: '손가락으로 따라 써요', say: '숫자 쓰기! 손가락으로 숫자를 따라 써요.' },
+  ]
+  return (
+    <div className="screen worlds playground">
+      <TopBar onBack={onBack} stars={stars}>
+        <h2 className="screen-title">🎪 놀이터</h2>
+      </TopBar>
+      <div className="world-cards">
+        {games.map((g) => (
+          <button
+            key={g.kind}
+            className={`world-card play-${g.kind}`}
+            onClick={() => {
+              sfx.tap()
+              speak(g.say)
+              onPick(g.kind)
+            }}
+          >
+            <span className="world-emoji">{g.emoji}</span>
+            <span className="world-name">{g.name}</span>
+            <span className="world-desc">{g.desc}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 하루 이용 시간을 다 쓴 뒤 보이는 화면 */
+export function Rest({ progress, onHome, onExtend }: { progress: Progress; onHome: () => void; onExtend: () => void }) {
+  const [gate, setGate] = useState(false)
+  return (
+    <div className="screen rest">
+      <Buddy equip={progress.shop.equip} sleeping />
+      <h1 className="title small">오늘은 여기까지!</h1>
+      <p className="subtitle">눈도 쉬고, 내일 또 만나요 🌙</p>
+      <button className="big-btn primary" onClick={onHome}>
+        🏠 처음으로
+      </button>
+      <button className="parent-link" onClick={() => setGate(true)}>
+        보호자: 오늘 더 하기
+      </button>
+      {gate && (
+        <ParentGate
+          onCancel={() => setGate(false)}
+          onPass={() => {
+            setGate(false)
+            onExtend()
+          }}
+        />
+      )}
     </div>
   )
 }

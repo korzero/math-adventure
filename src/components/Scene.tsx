@@ -1,9 +1,10 @@
-import type { Question } from '../game/questions'
+import { sequenceNumbers, type Question } from '../game/questions'
 
 interface Props {
   q: Question
   leaving: boolean
   revealed: boolean
+  solved: boolean
   counted: Record<string, number>
   onTapItem: (key: string) => void
   onReveal: () => void
@@ -11,10 +12,10 @@ interface Props {
 
 interface Slot {
   key: string
-  kind: 'item' | 'leaver' | 'empty'
+  kind: 'item' | 'leaver' | 'empty' | 'moved'
 }
 
-export function Scene({ q, leaving, revealed, counted, onTapItem, onReveal }: Props) {
+export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReveal }: Props) {
   const { scenario } = q
   const style = scenario.leaveStyle ?? 'eat'
 
@@ -23,7 +24,13 @@ export function Scene({ q, leaving, revealed, counted, onTapItem, onReveal }: Pr
       {slots.map((s, i) => {
         const gone = s.kind === 'leaver' && leaving
         const num = counted[s.key]
-        const cls = ['item', gone && `gone leave-${style}`, s.kind === 'empty' && 'empty-slot', num && 'counted']
+        const cls = [
+          'item',
+          gone && `gone leave-${style}`,
+          s.kind === 'empty' && 'empty-slot',
+          s.kind === 'moved' && 'moved',
+          num && 'counted',
+        ]
           .filter(Boolean)
           .join(' ')
         return (
@@ -95,6 +102,56 @@ export function Scene({ q, leaving, revealed, counted, onTapItem, onReveal }: Pr
                 <span className="gift-q">?</span>
               </button>
             )}
+          </div>
+        </div>
+      )
+    case 'carry': {
+      // 8 + 5: 첫 번째 10칸 틀을 b에서 2개 옮겨 채우고, 남은 3개는 두 번째 틀로
+      const fill = 10 - q.a
+      const rest = q.b - fill
+      return (
+        <div className="scene carry">
+          <div className="carry-frame">
+            {renderGroup([...slots('a', q.a, () => 'item'), ...slots('m', fill, () => 'moved')], 0, 'ten-frame')}
+            <span className="carry-label">10</span>
+          </div>
+          <div className="scene-op">+</div>
+          <div className="carry-frame">
+            {renderGroup(slots('r', rest, () => 'item'), 12, 'ten-frame')}
+            <span className="carry-label">{rest}</span>
+          </div>
+        </div>
+      )
+    }
+    case 'compare':
+      return (
+        <div className="scene compare">
+          {renderGroup(slots('a', q.a, () => 'item'), 0)}
+          <div className="scene-op vs">?</div>
+          {renderGroup(slots('b', q.b, () => 'item'), 0)}
+        </div>
+      )
+    case 'sequence': {
+      const nums = sequenceNumbers(q)
+      return (
+        <div className="scene">
+          <div className="stones-row">
+            <span className="stones-hero">{scenario.hero}</span>
+            {nums.map((n, i) => (
+              <div key={i} className={`stone${i === q.b ? ' missing' : ''}${i === q.b && solved ? ' filled' : ''}`}>
+                {i === q.b ? (solved ? n : '?') : n}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    case 'match':
+      return (
+        <div className="scene">
+          <div className="numeral-card">
+            <span className="numeral">{q.a}</span>
+            <span className="numeral-item">{scenario.item}</span>
           </div>
         </div>
       )

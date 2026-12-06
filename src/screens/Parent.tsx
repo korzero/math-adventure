@@ -1,23 +1,47 @@
-import { useMemo, useState } from 'react'
-import { ALL_STICKERS } from '../game/data'
-import { summarize } from '../game/stats'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
+import { levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
-import { goalStreak, type Progress, type Settings } from '../lib/storage'
+import {
+  dateKey,
+  exportBackup,
+  goalStreak,
+  importBackup,
+  todayDaily,
+  type Progress,
+  type Settings,
+} from '../lib/storage'
+import {
+  MAX_CLIPS,
+  MAX_SECONDS,
+  canRecord,
+  deleteAllClips,
+  deleteClip,
+  loadClips,
+  playClip,
+  saveClip,
+  startRecording,
+  type Clip,
+} from '../lib/voice'
 
 interface Props {
   progress: Progress
   onBack: () => void
   onSettings: (s: Settings) => void
+  onRestore: (p: Progress) => void
   onClearLog: () => void
   onResetAll: () => void
 }
 
 const pct = (r: number) => `${Math.round(r * 100)}%`
+const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
 
-export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }: Props) {
+export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, onResetAll }: Props) {
   const s = useMemo(() => summarize(progress.log), [progress.log])
+  const mastered = useMemo(() => masteredLevels(progress.log), [progress.log])
   const maxDay = Math.max(1, ...s.days.map((d) => d.count))
   const { settings } = progress
+  const todayMin = Math.floor(todayDaily(progress).seconds / 60)
 
   return (
     <div className="screen parent">
@@ -34,6 +58,10 @@ export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }:
           <div>
             <b>{s.todayCount ? pct(s.todayRate) : '–'}</b>
             <span>오늘 한 번에 맞힘</span>
+          </div>
+          <div>
+            <b>{todayMin}분</b>
+            <span>오늘 이용 시간</span>
           </div>
           <div>
             <b>{goalStreak(progress)}일</b>
@@ -68,6 +96,21 @@ export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }:
         </section>
 
         <section className="p-card">
+          <h3>단계 완성</h3>
+          <div className="path">
+            {LEARNING_PATH.map((id) => (
+              <span key={id} className={`path-step${mastered.has(id) ? ' done' : ''}`}>
+                {mastered.has(id) ? '👑 ' : ''}
+                {levelName(id)}
+              </span>
+            ))}
+          </div>
+          <p className="p-note">
+            최근 10문제 중 8문제 이상을 한 번에 맞히면 완성으로 보고, 아이 화면에서 다음 단계에 &lsquo;추천!&rsquo; 표시를 합니다.
+          </p>
+        </section>
+
+        <section className="p-card">
           <h3>영역별 실력</h3>
           <div className="skills">
             {s.skills.map((k) => (
@@ -89,7 +132,10 @@ export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }:
               </div>
             ))}
           </div>
-          <p className="p-note">막대는 처음에 바로 맞힌 비율입니다.</p>
+          <p className="p-note">
+            막대는 처음에 바로 맞힌 비율입니다. 놀이터 미니게임은 더하기·빼기에 포함됩니다.
+            {s.numbersOnlyCount > 0 && ` 숫자만 모드: ${s.numbersOnlyCount}문제, 한 번에 맞힘 ${pct(s.numbersOnlyRate)}.`}
+          </p>
         </section>
 
         <section className="p-card">
@@ -112,40 +158,59 @@ export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }:
         </section>
 
         <section className="p-card">
+          <h3>숫자 쓰기</h3>
+          <div className="digits">
+            {DIGITS.map((d) => (
+              <span key={d} className={`digit${progress.traced[d] ? ' done' : ''}`}>
+                <b>{d}</b>
+                <small>{progress.traced[d] ? `${progress.traced[d]}번` : '–'}</small>
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section className="p-card">
           <h3>설정</h3>
-          <div className="setting">
-            <span>하루 목표</span>
-            <div className="seg">
-              {[2, 3, 5].map((g) => (
-                <button
-                  key={g}
-                  className={settings.dailyGoal === g ? 'on' : ''}
-                  onClick={() => onSettings({ ...settings, dailyGoal: g })}
-                >
-                  {g}판
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="setting">
-            <span>음성 속도</span>
-            <div className="seg">
-              {[false, true].map((slow) => (
-                <button
-                  key={String(slow)}
-                  className={settings.slowSpeech === slow ? 'on' : ''}
-                  onClick={() => onSettings({ ...settings, slowSpeech: slow })}
-                >
-                  {slow ? '천천히' : '보통'}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Seg
+            label="하루 목표"
+            value={settings.dailyGoal}
+            options={[2, 3, 5].map((g) => [g, `${g}판`])}
+            onChange={(v) => onSettings({ ...settings, dailyGoal: v })}
+          />
+          <Seg
+            label="이용 시간 알림"
+            value={settings.timeLimit}
+            options={[[0, '끔'], [10, '10분'], [15, '15분'], [20, '20분'], [30, '30분']]}
+            onChange={(v) => onSettings({ ...settings, timeLimit: v })}
+          />
+          <p className="p-note setting-note">
+            시간이 지나면 하던 판은 끝까지 하고, 그다음에 &lsquo;오늘은 여기까지&rsquo; 화면이 나옵니다. 그 화면에서 보호자가 오늘 더 하기를 허락할 수 있습니다.
+          </p>
+          <Seg
+            label="음성 속도"
+            value={settings.slowSpeech ? 1 : 0}
+            options={[[0, '보통'], [1, '천천히']]}
+            onChange={(v) => onSettings({ ...settings, slowSpeech: v === 1 })}
+          />
+          <Seg
+            label="녹음한 칭찬 틀기"
+            value={settings.voicePraise ? 1 : 0}
+            options={[[1, '켜기'], [0, '끄기']]}
+            onChange={(v) => onSettings({ ...settings, voicePraise: v === 1 })}
+          />
+        </section>
+
+        <VoiceSection />
+
+        <BackupSection progress={progress} onRestore={onRestore} />
+
+        <section className="p-card">
+          <h3>초기화</h3>
           <div className="setting danger">
             <ConfirmButton label="학습 기록 지우기" confirm="정말 지울까요? 한 번 더 누르세요" onConfirm={onClearLog} />
             <ConfirmButton
-              label="처음부터 다시 (별·스티커 포함)"
-              confirm="별과 스티커도 모두 지워져요. 한 번 더 누르세요"
+              label="처음부터 다시 (별·스티커·꾸미기 포함)"
+              confirm="모두 지워져요. 한 번 더 누르세요"
               onConfirm={onResetAll}
             />
           </div>
@@ -153,6 +218,31 @@ export function Parent({ progress, onBack, onSettings, onClearLog, onResetAll }:
             모든 기록은 이 기기의 브라우저에만 저장되고 어디로도 전송되지 않습니다. 총 {s.total}문제, {s.playedDays}일 기록.
           </p>
         </section>
+      </div>
+    </div>
+  )
+}
+
+function Seg({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: number
+  options: [number, string][]
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="setting">
+      <span>{label}</span>
+      <div className="seg">
+        {options.map(([v, text]) => (
+          <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+            {text}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -175,5 +265,150 @@ function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: 
     >
       {armed ? confirm : label}
     </button>
+  )
+}
+
+/** 칭찬 녹음: 이 기기에만 저장 */
+function VoiceSection() {
+  const [clips, setClips] = useState<Clip[]>([])
+  const [rec, setRec] = useState<{ stop: () => void } | null>(null)
+  const [left, setLeft] = useState(0)
+  const [err, setErr] = useState('')
+  const tick = useRef(0)
+
+  useEffect(() => {
+    void loadClips().then(setClips)
+    return () => clearInterval(tick.current)
+  }, [])
+
+  const start = async () => {
+    setErr('')
+    try {
+      const r = await startRecording()
+      setRec(r)
+      setLeft(MAX_SECONDS)
+      tick.current = window.setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000)
+      const blob = await r.done
+      clearInterval(tick.current)
+      setRec(null)
+      if (blob.size > 0) setClips(await saveClip(blob))
+    } catch {
+      clearInterval(tick.current)
+      setRec(null)
+      setErr('마이크를 쓸 수 없어요. 아이패드 설정에서 Safari의 마이크 권한을 확인해 주세요.')
+    }
+  }
+
+  return (
+    <section className="p-card">
+      <h3>칭찬 녹음</h3>
+      <p className="p-note top">
+        &ldquo;잘했어, 최고야!&rdquo;처럼 짧게(최대 {MAX_SECONDS}초) 녹음해 두면, 아이가 정답을 맞혔을 때 가끔 대신 들려줍니다.
+        녹음은 이 기기에만 저장되고 백업 파일에도 들어가지 않습니다.
+      </p>
+      {canRecord() ? (
+        <div className="voice-row">
+          {rec ? (
+            <button className="rec-btn recording" onClick={() => rec.stop()}>
+              ⏹ 멈추기 ({left}초)
+            </button>
+          ) : (
+            <button className="rec-btn" disabled={clips.length >= MAX_CLIPS} onClick={() => void start()}>
+              🎙️ 녹음하기 {clips.length >= MAX_CLIPS ? `(최대 ${MAX_CLIPS}개)` : ''}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="p-note">이 브라우저는 녹음을 지원하지 않아요.</p>
+      )}
+      {err && <p className="p-error">{err}</p>}
+      {clips.length > 0 && (
+        <ul className="clips">
+          {clips.map((c, i) => (
+            <li key={c.id}>
+              <span>칭찬 {i + 1}</span>
+              <button onClick={() => void playClip(c.url)}>▶ 듣기</button>
+              <ConfirmButton label="삭제" confirm="한 번 더" onConfirm={() => void deleteClip(c.id).then(setClips)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {clips.length > 1 && (
+        <ConfirmButton label="녹음 모두 지우기" confirm="한 번 더 누르면 모두 지워져요" onConfirm={() => void deleteAllClips().then(setClips)} />
+      )}
+    </section>
+  )
+}
+
+/** 기록 백업: 파일로 저장하고, 파일에서 복원 */
+function BackupSection({ progress, onRestore }: { progress: Progress; onRestore: (p: Progress) => void }) {
+  const [pending, setPending] = useState<Progress | null>(null)
+  const [msg, setMsg] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+
+  const save = () => {
+    const blob = new Blob([exportBackup(progress)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `숫자모험-백업-${dateKey()}.json`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    setMsg('백업 파일을 만들었어요. 아이패드에서는 ‘파일’ 앱의 다운로드 폴더에 저장됩니다.')
+  }
+
+  const load = async (f: File | undefined) => {
+    if (!f) return
+    const p = importBackup(await f.text())
+    if (file.current) file.current.value = ''
+    if (!p) {
+      setPending(null)
+      setMsg('숫자 모험 백업 파일이 아니에요. 파일을 다시 확인해 주세요.')
+      return
+    }
+    setPending(p)
+    setMsg('')
+  }
+
+  return (
+    <section className="p-card">
+      <h3>기록 백업</h3>
+      <p className="p-note top">
+        별, 스티커, 꾸미기, 학습 기록, 설정을 파일 하나로 저장합니다. Safari 데이터를 지우거나 기기를 바꿀 때 이 파일로 되살릴 수 있어요.
+      </p>
+      <div className="setting danger">
+        <button className="plain-btn" onClick={save}>
+          💾 파일로 저장
+        </button>
+        <button className="plain-btn" onClick={() => file.current?.click()}>
+          📂 파일에서 복원
+        </button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.target.files?.[0])} />
+      </div>
+      {pending && (
+        <div className="restore-box">
+          <p>
+            백업 내용: 별 {pending.stars}개, 스티커 {pending.stickers.length}개, 학습 기록 {pending.log.length}문제.
+            <br />
+            복원하면 지금 기기의 기록이 이 내용으로 바뀝니다.
+          </p>
+          <ConfirmButton
+            label="이 백업으로 복원"
+            confirm="지금 기록이 바뀌어요. 한 번 더 누르세요"
+            onConfirm={() => {
+              onRestore(pending)
+              setPending(null)
+              setMsg('복원했어요.')
+            }}
+          />
+          <button className="plain-btn" onClick={() => setPending(null)}>
+            취소
+          </button>
+        </div>
+      )}
+      {msg && <p className="p-note">{msg}</p>}
+    </section>
   )
 }

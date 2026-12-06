@@ -2,28 +2,33 @@ import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import type { Level, World } from '../game/data'
 import {
-  COUNT_WORDS,
+  countWord,
   equationParts,
+  equationQuestion,
   equationSpeech,
   makeRound,
   pick,
+  solvedMark,
   storyText,
   type Fact,
   type Question,
 } from '../game/questions'
+import { eunNeun } from '../game/korean'
+import { ENCOURAGE, PRAISE } from '../game/phrases'
 import { Scene } from '../components/Scene'
 import { TopBar } from '../components/TopBar'
 import { speak, stopSpeaking } from '../lib/speech'
 import { sfx } from '../lib/sound'
+import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { dateKey, type Attempt } from '../lib/storage'
 
-const PRAISE = ['딩동댕! 정답이에요!', '와, 최고예요!', '정말 잘했어요!', '맞았어요! 대단해요!', '우와, 천재다!']
-const ENCOURAGE = ['괜찮아, 다시 세어 볼까?', '한 번 더 해 보자!', '그림을 하나씩 눌러서 세어 봐!']
 
 interface Props {
   world: World
   level: Level
   review: Fact[]
+  numbersOnly: boolean
+  voicePraise: boolean
   onBack: () => void
   onFinish: (attempts: Attempt[]) => void
 }
@@ -34,14 +39,18 @@ interface Solved {
   ms: number
 }
 
-export function Game({ world, level, review, onBack, onFinish }: Props) {
+export function Game({ world, level, review, numbersOnly, voicePraise, onBack, onFinish }: Props) {
   const [questions] = useState(() => makeRound(world, level, review))
   const [idx, setIdx] = useState(0)
   const [attempts, setAttempts] = useState<Attempt[]>([])
+  const np = numbersOnly && level.numbersOk
 
   const handleSolved = ({ ok, tries, ms }: Solved) => {
     const q = questions[idx]
-    const attempt: Attempt = { t: Date.now(), d: dateKey(), w: world.id, l: level.id, op: q.op, a: q.a, b: q.b, ok, tries, ms }
+    const attempt: Attempt = {
+      t: Date.now(), d: dateKey(), w: world.id, l: level.id, op: q.op, a: q.a, b: q.b, ok, tries, ms,
+      ...(np ? { np: true } : {}),
+    }
     const next = [...attempts, attempt]
     setAttempts(next)
     if (idx + 1 < questions.length) setIdx(idx + 1)
@@ -53,6 +62,7 @@ export function Game({ world, level, review, onBack, onFinish }: Props) {
       <TopBar
         onBack={() => {
           stopSpeaking()
+          stopClip()
           onBack()
         }}
       >
@@ -64,14 +74,30 @@ export function Game({ world, level, review, onBack, onFinish }: Props) {
           ))}
         </div>
       </TopBar>
-      <QuestionView key={idx} q={questions[idx]} isLast={idx + 1 === questions.length} onSolved={handleSolved} />
+      <QuestionView
+        key={idx}
+        q={questions[idx]}
+        isLast={idx + 1 === questions.length}
+        numbersOnly={np}
+        voicePraise={voicePraise}
+        onSolved={handleSolved}
+      />
     </div>
   )
 }
 
-function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; onSolved: (s: Solved) => void }) {
+interface QProps {
+  q: Question
+  isLast: boolean
+  numbersOnly: boolean
+  voicePraise: boolean
+  onSolved: (s: Solved) => void
+}
+
+function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps) {
   const [leaving, setLeaving] = useState(false)
   const [revealed, setRevealed] = useState(false)
+  const [showPicture, setShowPicture] = useState(!numbersOnly)
   const [counted, setCountedState] = useState<Record<string, number>>({})
   // 빠르게 연달아 눌러도 숫자가 빠지지 않도록 최신 값을 ref에도 둡니다
   const countedRef = useRef<Record<string, number>>({})
@@ -85,17 +111,19 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
   const timers = useRef<number[]>([])
   const startedAt = useRef(0)
   const solvedMs = useRef(0)
+  const parts = equationParts(q)
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms))
   }
 
-  const play = () => {
+  const play = (picture = showPicture) => {
     timers.current.forEach(clearTimeout)
     timers.current = []
     const intro = q.review ? '아까 어려웠던 문제야. 다시 해 볼까? ' : ''
-    later(() => speak(intro + storyText(q, true)), 350)
-    if (q.op === 'sub') {
+    const text = picture ? storyText(q, true) : equationQuestion(q)
+    later(() => speak(intro + text), 350)
+    if (q.op === 'sub' && picture) {
       later(() => {
         setLeaving(true)
         setCounted({})
@@ -119,13 +147,32 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
     const scope = q.op === 'ten' ? key[0] : ''
     const n = Object.keys(cur).filter((k) => k.startsWith(scope)).length + 1
     setCounted({ ...cur, [key]: n })
-    speak(COUNT_WORDS[n] ?? String(n), 1.05)
+    speak(countWord(n), 1.05)
   }
 
   const reveal = () => {
     sfx.correct()
     setRevealed(true)
     speak('짠! 하나씩 세어 볼까?')
+  }
+
+  const hint = () => {
+    sfx.tap()
+    setShowPicture(true)
+    setLeaving(false)
+    setCounted({})
+    play(true)
+  }
+
+  const wrongHint = (): string => {
+    if (q.op === 'carry') {
+      const fill = 10 - q.a
+      return `먼저 10을 만들어 봐! ${q.a} 더하기 ${fill}${eunNeun(fill)} 10, 남은 ${q.b - fill}${eunNeun(q.b - fill)}?`
+    }
+    if (q.op === 'compare') return '하나씩 세어서 비교해 볼까?'
+    if (q.op === 'sequence') return '하나, 둘, 셋 하고 순서대로 세어 볼까?'
+    if (!showPicture) return '어려우면 전구를 눌러서 그림을 봐!'
+    return pick(ENCOURAGE)
   }
 
   const choose = (c: number) => {
@@ -136,12 +183,14 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
       setRevealed(true)
       sfx.correct()
       confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 } })
-      speak(`${pick(PRAISE)} ${equationSpeech(q)}!`)
+      const clip = voicePraise ? maybePraiseClip() : null
+      if (clip) void playClip(clip).then(() => speak(`${equationSpeech(q)}!`))
+      else speak(`${pick(PRAISE)} ${equationSpeech(q)}!`)
     } else {
       setWrong([...wrong, c])
       setShake(c)
       sfx.wrong()
-      speak(pick(ENCOURAGE))
+      speak(wrongHint())
       later(() => setShake(null), 500)
     }
   }
@@ -152,7 +201,7 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
         <span className="story-hero">{q.scenario.hero}</span>
         <p className="story-text">
           {q.review && <span className="review-tag">다시 도전</span>}
-          {storyText(q, false)}
+          {showPicture ? storyText(q, false) : '식을 보고 답을 골라 봐요! 어려우면 💡를 눌러요.'}
         </p>
         <button
           className="round-btn speaker"
@@ -168,29 +217,48 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
         </button>
       </div>
 
-      <Scene q={q} leaving={leaving} revealed={revealed} counted={counted} onTapItem={tapItem} onReveal={reveal} />
+      {showPicture ? (
+        <Scene
+          q={q}
+          leaving={leaving}
+          revealed={revealed}
+          solved={solved}
+          counted={counted}
+          onTapItem={tapItem}
+          onReveal={reveal}
+        />
+      ) : (
+        <div className="scene">
+          <button className="hint-btn" onClick={hint}>
+            💡 그림 보기
+          </button>
+        </div>
+      )}
 
-      <div className="equation">
-        {equationParts(q).map((p, i) =>
-          p === '?' ? (
-            <span key={i} className={`eq-answer${solved ? ' solved' : ''}`}>
-              {solved ? q.answer : '?'}
-            </span>
-          ) : (
-            <span key={i} className={typeof p === 'number' ? '' : 'eq-op'}>
-              {p}
-            </span>
-          ),
-        )}
-      </div>
+      {parts && (
+        <div className={`equation${showPicture ? '' : ' big'}`}>
+          {parts.map((p, i) =>
+            p === '?' ? (
+              <span key={i} className={`eq-answer${solved ? ' solved' : ''}`}>
+                {solved ? solvedMark(q) : '?'}
+              </span>
+            ) : (
+              <span key={i} className={typeof p === 'number' ? '' : 'eq-op'}>
+                {p}
+              </span>
+            ),
+          )}
+        </div>
+      )}
 
-      <div className="choices">
+      <div className={`choices${q.op === 'compare' ? ' wide' : ''}`}>
         {solved ? (
           <button
             className="next-btn"
             onClick={() => {
               sfx.tap()
               stopSpeaking()
+              stopClip()
               onSolved({ ok: wrong.length === 0, tries: wrong.length + 1, ms: solvedMs.current })
             }}
           >
@@ -200,11 +268,20 @@ function QuestionView({ q, isLast, onSolved }: { q: Question; isLast: boolean; o
           q.choices.map((c) => (
             <button
               key={c}
-              className={`choice${wrong.includes(c) ? ' wrong' : ''}${shake === c ? ' shake' : ''}`}
+              className={`choice${q.op === 'match' ? ' picture' : ''}${wrong.includes(c) ? ' wrong' : ''}${shake === c ? ' shake' : ''}`}
               disabled={wrong.includes(c)}
+              aria-label={String(c)}
               onClick={() => choose(c)}
             >
-              {c}
+              {q.op === 'match' ? (
+                <span className="mini-grid" style={{ gridTemplateColumns: `repeat(${Math.min(c, 5)}, 1fr)` }}>
+                  {Array.from({ length: c }, (_, i) => (
+                    <span key={i}>{q.scenario.item}</span>
+                  ))}
+                </span>
+              ) : (
+                c
+              )}
             </button>
           ))
         )}

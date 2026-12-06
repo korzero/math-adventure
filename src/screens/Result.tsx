@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import confetti from 'canvas-confetti'
-import type { Sticker, World } from '../game/data'
+import type { Sticker, WorldId } from '../game/data'
+import { nativeNum } from '../game/korean'
+import { Buddy } from '../components/Buddy'
+import type { Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx } from '../lib/sound'
-import { NATIVE } from '../game/questions'
 import { DailyGoal } from './Menus'
 
 export interface DailyInfo {
@@ -14,18 +16,29 @@ export interface DailyInfo {
   streak: number
 }
 
+export interface MasteryInfo {
+  name: string // 방금 완성한 단계
+  next: string | null // 다음 추천 단계
+  tryNumbers: boolean // 숫자만 모드를 권할지
+}
+
 interface Props {
-  world: World
+  world: WorldId
   results: boolean[]
+  earned: number
   sticker: Sticker | null
   daily: DailyInfo
+  mastery: MasteryInfo | null
+  timeUp: boolean
+  equip: Progress['shop']['equip']
   onAgain: () => void
   onWorlds: () => void
   onStickers: () => void
+  onRest: () => void
 }
 
-export function Result({ world, results, sticker, daily, onAgain, onWorlds, onStickers }: Props) {
-  const stars = results.filter(Boolean).length
+export function Result(p: Props) {
+  const { results, earned, sticker, daily, mastery, timeUp } = p
 
   useEffect(() => {
     sfx.fanfare()
@@ -36,40 +49,51 @@ export function Result({ world, results, sticker, daily, onAgain, onWorlds, onSt
       if (Date.now() < end) requestAnimationFrame(frame)
     }
     frame()
-    const starMsg = stars > 0 ? `별을 ${stars}개 모았어요.` : '끝까지 다 풀었어요.'
-    const msg = sticker
-      ? `참 잘했어요! ${starMsg} 새 스티커는 ${sticker.name}!`
-      : `참 잘했어요! ${starMsg} 스티커를 모두 모았어요!`
+    const starMsg = earned > 0 ? `별을 ${earned}개 모았어요.` : '끝까지 다 풀었어요.'
+    const stickerMsg = sticker ? ` 새 스티커는 ${sticker.name}!` : ''
     const left = daily.goal - daily.done
     const goalMsg = daily.justReached
-      ? ` 그리고 오늘의 목표를 다 했어요! 보너스 별 ${NATIVE[daily.bonus]} 개!`
+      ? ` 오늘의 목표를 다 했어요! 보너스 별 ${nativeNum(daily.bonus)} 개!`
       : left > 0
-        ? ` 오늘 목표까지 ${NATIVE[left]} 판 남았어요.`
+        ? ` 오늘 목표까지 ${nativeNum(left)} 판 남았어요.`
         : ''
-    const t = setTimeout(() => speak(msg + goalMsg), 300)
+    const masteryMsg = mastery
+      ? ` 와, ${mastery.name} 단계를 완성했어요!${mastery.next ? ` 다음은 ${mastery.next}에 도전해 볼까?` : ''}${mastery.tryNumbers ? ' 숫자만 보고 풀기도 해 봐!' : ''}`
+      : ''
+    const restMsg = timeUp ? ' 오늘은 여기까지! 내일 또 만나요.' : ''
+    const t = setTimeout(() => speak(`참 잘했어요! ${starMsg}${stickerMsg}${goalMsg}${masteryMsg}${restMsg}`), 300)
     return () => clearTimeout(t)
-  }, [sticker, stars, daily])
+  }, [earned, sticker, daily, mastery, timeUp])
 
   return (
-    <div className={`screen result world-bg-${world.id}`}>
+    <div className={`screen result world-bg-${p.world}`}>
       <h1 className="title small">참 잘했어요!</h1>
-      <div className="result-stars">
-        {results.map((r, i) => (
-          <span key={i} className={r ? 'on' : 'off'} style={{ animationDelay: `${i * 150}ms` }}>
-            ⭐
-          </span>
-        ))}
+      <div className="result-top">
+        <Buddy equip={p.equip} size="small" talk={false} />
+        <div className="result-stars">
+          {results.length ? (
+            results.map((r, i) => (
+              <span key={i} className={r ? 'on' : 'off'} style={{ animationDelay: `${i * 150}ms` }}>
+                ⭐
+              </span>
+            ))
+          ) : (
+            <span className="on">⭐ +{earned}</span>
+          )}
+        </div>
       </div>
-      {sticker ? (
+      {sticker && (
         <button className="sticker-reveal" onClick={() => speak(sticker.name)}>
           <span className="sticker-new">새 스티커!</span>
           <span className="sticker-big">{sticker.emoji}</span>
           <span className="sticker-name">{sticker.name}</span>
         </button>
-      ) : (
-        <div className="sticker-reveal">
-          <span className="sticker-big">🏆</span>
-          <span className="sticker-name">스티커를 다 모았어요!</span>
+      )}
+      {mastery && (
+        <div className="goal-banner mastery">
+          👑 <b>{mastery.name}</b> 완성!
+          {mastery.next && <span> 다음 추천: {mastery.next}</span>}
+          {mastery.tryNumbers && <span> · 🔢 숫자만 모드에도 도전!</span>}
         </div>
       )}
       {daily.justReached ? (
@@ -81,13 +105,21 @@ export function Result({ world, results, sticker, daily, onAgain, onWorlds, onSt
         <DailyGoal done={daily.done} goal={daily.goal} streak={daily.streak} />
       )}
       <div className="result-actions">
-        <button className="big-btn primary" onClick={() => { sfx.tap(); onAgain() }}>
-          🔁 한 번 더
-        </button>
-        <button className="big-btn secondary" onClick={() => { sfx.tap(); onWorlds() }}>
-          🗺️ 다른 곳
-        </button>
-        <button className="big-btn secondary" onClick={() => { sfx.tap(); onStickers() }}>
+        {timeUp ? (
+          <button className="big-btn primary" onClick={p.onRest}>
+            🌙 오늘은 여기까지
+          </button>
+        ) : (
+          <>
+            <button className="big-btn primary" onClick={() => { sfx.tap(); p.onAgain() }}>
+              🔁 한 번 더
+            </button>
+            <button className="big-btn secondary" onClick={() => { sfx.tap(); p.onWorlds() }}>
+              🗺️ 다른 곳
+            </button>
+          </>
+        )}
+        <button className="big-btn secondary" onClick={() => { sfx.tap(); p.onStickers() }}>
           📒 스티커북
         </button>
       </div>

@@ -1,5 +1,7 @@
+import { iGa } from './korean'
+
 export type WorldId = 'animal' | 'dino' | 'car'
-export type Op = 'add' | 'sub' | 'ten' | 'split'
+export type Op = 'add' | 'sub' | 'ten' | 'split' | 'compare' | 'sequence' | 'match' | 'carry'
 export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
 
 /** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?
@@ -29,7 +31,16 @@ export interface World {
   intro: string
   deco: string[]
   scenarios: Scenario[]
+  /** 수 감각 기초 문제(크기 비교, 수 순서, 같은 수)에 쓰는 물건 */
+  basics: Basic[]
   stickers: Sticker[]
+}
+
+export interface Basic {
+  hero: string
+  item: string
+  name: string
+  unit: string
 }
 
 export interface Level {
@@ -40,17 +51,55 @@ export interface Level {
   ops: Op[]
   min: number
   max: number
+  /** 숫자만 모드에서 그림을 숨길 수 있는 단계 */
+  numbersOk: boolean
 }
 
 export const LEVELS: Level[] = [
-  { id: 1, icon: '➕', label: '더하기', sub: '5까지', ops: ['add'], min: 2, max: 5 },
-  { id: 2, icon: '➕', label: '더하기', sub: '10까지', ops: ['add'], min: 6, max: 10 },
-  { id: 3, icon: '➖', label: '빼기', sub: '5까지', ops: ['sub'], min: 2, max: 5 },
-  { id: 4, icon: '➖', label: '빼기', sub: '10까지', ops: ['sub'], min: 6, max: 10 },
-  { id: 5, icon: '🔀', label: '섞어서', sub: '10까지', ops: ['add', 'sub'], min: 2, max: 10 },
-  { id: 6, icon: '🔟', label: '10 만들기', sub: '모으기', ops: ['ten'], min: 10, max: 10 },
-  { id: 7, icon: '✂️', label: '가르기', sub: '10까지', ops: ['split'], min: 3, max: 10 },
+  { id: 1, icon: '➕', label: '더하기', sub: '5까지', ops: ['add'], min: 2, max: 5, numbersOk: true },
+  { id: 2, icon: '➕', label: '더하기', sub: '10까지', ops: ['add'], min: 6, max: 10, numbersOk: true },
+  { id: 3, icon: '➖', label: '빼기', sub: '5까지', ops: ['sub'], min: 2, max: 5, numbersOk: true },
+  { id: 4, icon: '➖', label: '빼기', sub: '10까지', ops: ['sub'], min: 6, max: 10, numbersOk: true },
+  { id: 5, icon: '🔀', label: '섞어서', sub: '10까지', ops: ['add', 'sub'], min: 2, max: 10, numbersOk: true },
+  { id: 6, icon: '🔟', label: '10 만들기', sub: '모으기', ops: ['ten'], min: 10, max: 10, numbersOk: true },
+  { id: 7, icon: '✂️', label: '가르기', sub: '10까지', ops: ['split'], min: 3, max: 10, numbersOk: true },
+  { id: 8, icon: '⚖️', label: '더 많은 쪽', sub: '크기 비교', ops: ['compare'], min: 1, max: 10, numbersOk: false },
+  { id: 9, icon: '🪨', label: '수 순서', sub: '1~10', ops: ['sequence'], min: 1, max: 6, numbersOk: false },
+  { id: 10, icon: '🔢', label: '같은 수', sub: '그림 고르기', ops: ['match'], min: 1, max: 10, numbersOk: false },
+  { id: 11, icon: '🚀', label: '10 넘기', sub: '20까지', ops: ['carry'], min: 11, max: 18, numbersOk: true },
 ]
+
+export const levelById = (id: number) => LEVELS.find((l) => l.id === id)
+
+/** 단계 화면의 묶음(보여 주는 순서) */
+export const SECTIONS: { title: string; levels: number[] }[] = [
+  { title: '수 감각', levels: [10, 8, 9] },
+  { title: '더하기 · 빼기', levels: [1, 2, 3, 4, 5] },
+  { title: '10 친구', levels: [6, 7, 11] },
+]
+
+/** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
+export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 5, 6, 7, 11]
+
+/** 놀이터 미니게임 기록용 단계 번호 */
+export const MINI_LEVELS = { balloon: 20, stones: 21 } as const
+
+function basicScenarios(list: Basic[]): Scenario[] {
+  return list.flatMap((b) => [
+    {
+      op: 'compare' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: () => `어느 쪽에 ${b.name}${iGa(b.name)} 더 많을까요? 더 많은 쪽의 숫자를 눌러요.`,
+    },
+    {
+      op: 'sequence' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: () => '숫자 징검다리예요. 빈 돌에 들어갈 숫자는 무엇일까요?',
+    },
+    {
+      op: 'match' as const, hero: b.hero, item: b.item, unit: b.unit,
+      text: (a: number) => `숫자 ${a}만큼 ${b.name}${iGa(b.name)} 있는 그림을 골라요.`,
+    },
+  ])
+}
 
 const st = (id: string, emoji: string, name: string): Sticker => ({ id, emoji, name })
 
@@ -61,6 +110,11 @@ export const WORLDS: World[] = [
     emoji: '🐶',
     intro: '동물 친구들에게 맛있는 먹이를 주자!',
     deco: ['🌳', '🌼', '🍄', '🌷', '🦋'],
+    basics: [
+      { hero: '🐰', item: '🥕', name: '당근', unit: '개' },
+      { hero: '🐧', item: '🐟', name: '물고기', unit: '마리' },
+      { hero: '🐵', item: '🍌', name: '바나나', unit: '개' },
+    ],
     scenarios: [
       {
         op: 'add', hero: '🐰', item: '🥕', unit: '개',
@@ -116,6 +170,11 @@ export const WORLDS: World[] = [
     emoji: '🦖',
     intro: '공룡 섬으로 탐험을 떠나 볼까?',
     deco: ['🌴', '🌋', '🪨', '🌿', '🦴'],
+    basics: [
+      { hero: '🦕', item: '🥚', name: '공룡 알', unit: '개' },
+      { hero: '🦖', item: '🦴', name: '뼈다귀', unit: '개' },
+      { hero: '🦕', item: '🍃', name: '나뭇잎', unit: '장' },
+    ],
     scenarios: [
       {
         op: 'add', hero: '🦕', item: '🥚', unit: '개',
@@ -171,6 +230,11 @@ export const WORLDS: World[] = [
     emoji: '🚗',
     intro: '부릉부릉! 자동차 마을로 출발!',
     deco: ['🏠', '🚦', '🏢', '🌳', '⛽'],
+    basics: [
+      { hero: '🅿️', item: '🚗', name: '자동차', unit: '대' },
+      { hero: '🚌', item: '🧒', name: '어린이', unit: '명' },
+      { hero: '🚛', item: '📦', name: '상자', unit: '개' },
+    ],
     scenarios: [
       {
         op: 'add', hero: '🅿️', item: '🚗', unit: '대',
@@ -221,5 +285,8 @@ export const WORLDS: World[] = [
     ],
   },
 ]
+
+// 수 감각 문제 이야기를 각 세계에 붙입니다
+for (const w of WORLDS) w.scenarios.push(...basicScenarios(w.basics))
 
 export const ALL_STICKERS: Sticker[] = WORLDS.flatMap((w) => w.stickers)

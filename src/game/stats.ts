@@ -1,13 +1,18 @@
+import { LEARNING_PATH, levelById } from './data'
 import { answerOf, factKey, factText, type Fact } from './questions'
 import { dateKey, shiftDate, type Attempt } from '../lib/storage'
 
 export const SKILLS: { id: string; label: string; test: (a: Attempt) => boolean }[] = [
+  { id: 'match', label: '같은 수 고르기', test: (x) => x.op === 'match' },
+  { id: 'compare', label: '크기 비교', test: (x) => x.op === 'compare' },
+  { id: 'sequence', label: '수 순서', test: (x) => x.op === 'sequence' },
   { id: 'add5', label: '더하기 (5까지)', test: (x) => x.op === 'add' && x.a + x.b <= 5 },
   { id: 'add10', label: '더하기 (10까지)', test: (x) => x.op === 'add' && x.a + x.b > 5 },
   { id: 'sub5', label: '빼기 (5까지)', test: (x) => x.op === 'sub' && x.a <= 5 },
   { id: 'sub10', label: '빼기 (10까지)', test: (x) => x.op === 'sub' && x.a > 5 },
   { id: 'ten', label: '10 만들기', test: (x) => x.op === 'ten' },
   { id: 'split', label: '가르기', test: (x) => x.op === 'split' },
+  { id: 'carry', label: '10 넘기 (20까지)', test: (x) => x.op === 'carry' },
 ]
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
@@ -65,11 +70,15 @@ export function summarize(log: Attempt[]) {
     .sort((p, q) => q.wrong - p.wrong || q.wrong / q.total - p.wrong / p.total)
     .slice(0, 6)
 
+  const numbersOnly = log.filter((x) => x.np)
+
   return {
     todayCount: todays.length,
     todayRate: todays.length ? todays.filter((x) => x.ok).length / todays.length : 0,
     total: log.length,
     playedDays: new Set(log.map((x) => x.d)).size,
+    numbersOnlyCount: numbersOnly.length,
+    numbersOnlyRate: numbersOnly.length ? numbersOnly.filter((x) => x.ok).length / numbersOnly.length : 0,
     days,
     skills,
     hard,
@@ -85,4 +94,30 @@ export function reviewFacts(log: Attempt[], levelId: number): Fact[] {
     .filter((x) => !x.ok && answerOf(x) >= 1)
     .sort((p, q) => q.t - p.t)
     .map(({ op, a, b }) => ({ op, a, b }))
+}
+
+// ---------- 난이도 추천 ----------
+
+export const MASTERY_COUNT = 10
+export const MASTERY_RATE = 0.8
+
+/** 최근 10문제 중 8문제 이상을 한 번에 맞히면 '완성' */
+export function isMastered(log: Attempt[], levelId: number): boolean {
+  const recent = log.filter((x) => x.l === levelId).slice(-MASTERY_COUNT)
+  return recent.length >= MASTERY_COUNT && recent.filter((x) => x.ok).length / recent.length >= MASTERY_RATE
+}
+
+export function masteredLevels(log: Attempt[]): Set<number> {
+  return new Set(LEARNING_PATH.filter((id) => isMastered(log, id)))
+}
+
+/** 아직 완성하지 않은 첫 단계 */
+export function recommendedLevel(log: Attempt[]): number | null {
+  const done = masteredLevels(log)
+  return LEARNING_PATH.find((id) => !done.has(id)) ?? null
+}
+
+export function levelName(id: number): string {
+  const l = levelById(id)
+  return l ? `${l.label} ${l.sub}` : ''
 }
