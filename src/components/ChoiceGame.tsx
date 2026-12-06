@@ -1,26 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
-import { TopBar } from '../components/TopBar'
+import { TopBar } from './TopBar'
+import { ieyo } from '../game/korean'
 import { PRAISE } from '../game/phrases'
 import { pick } from '../game/questions'
+import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
 import { speak, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
-import { HANGUL_KINDS, ieyoW, makeHangulRound, type Choice, type HangulKind, type HQuestion } from './questions'
 
 interface Props {
-  kind: HangulKind
-  count: number
+  /** 한 판의 문제를 만드는 함수 (처음 한 번만 부릅니다) */
+  make: () => ChoiceQuestion[]
+  icon: string // 진행 점에 보일 그림
+  className: string // 화면 배경
   voicePraise: boolean
   onBack: () => void
   onFinish: (results: boolean[]) => void
 }
 
-export function HangulGame({ kind, count, voicePraise, onBack, onFinish }: Props) {
-  const [questions] = useState(() => makeHangulRound(kind, count))
+/** 보기를 골라 푸는 놀이 화면 (한글 놀이, 생각 놀이) */
+export function ChoiceGame({ make, icon, className, voicePraise, onBack, onFinish }: Props) {
+  const [questions] = useState(make)
   const [idx, setIdx] = useState(0)
   const [results, setResults] = useState<boolean[]>([])
-  const info = HANGUL_KINDS.find((k) => k.kind === kind)!
 
   const next = (ok: boolean) => {
     const all = [...results, ok]
@@ -30,7 +33,7 @@ export function HangulGame({ kind, count, voicePraise, onBack, onFinish }: Props
   }
 
   return (
-    <div className="screen game hangul-game">
+    <div className={`screen game ${className}`}>
       <TopBar
         onBack={() => {
           stopSpeaking()
@@ -41,7 +44,7 @@ export function HangulGame({ kind, count, voicePraise, onBack, onFinish }: Props
         <div className="progress">
           {questions.map((_, i) => (
             <span key={i} className={`dot${i === idx ? ' now' : ''}`}>
-              {i < results.length ? (results[i] ? '⭐' : '✅') : i === idx ? info.emoji : ''}
+              {i < results.length ? (results[i] ? '⭐' : '✅') : i === idx ? icon : ''}
             </span>
           ))}
         </div>
@@ -57,7 +60,7 @@ export function HangulGame({ kind, count, voicePraise, onBack, onFinish }: Props
   )
 }
 
-function QuestionView({ q, isLast, voicePraise, onSolved }: { q: HQuestion; isLast: boolean; voicePraise: boolean; onSolved: (ok: boolean) => void }) {
+function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion; isLast: boolean; voicePraise: boolean; onSolved: (ok: boolean) => void }) {
   const [wrong, setWrong] = useState<string[]>([])
   const [solved, setSolved] = useState(false)
   const [shake, setShake] = useState<string | null>(null)
@@ -86,7 +89,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: HQuestion; isLa
       sfx.wrong()
       // 무엇을 눌렀는지 알려 주고 다시 하게
       const name = c.text && c.text.length === 1 ? `'${c.name}'` : c.name
-      speak(`이건 ${name}${ieyoW(c.name)}. 다시 해 볼까? ${q.say}`)
+      speak(`이건 ${name}${ieyo(c.name)}. 다시 해 볼까? ${q.say}`)
       timer.current = window.setTimeout(() => setShake(null), 500)
     }
   }
@@ -115,7 +118,32 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: HQuestion; isLa
             🔊
           </button>
         )}
-        {s.emoji && <span className="h-emoji">{s.emoji}</span>}
+        {s.emoji && <span className={`h-emoji${s.coins ? ' small' : ''}`}>{s.emoji}</span>}
+        {s.clock && <Clock h={s.clock.h} m={s.clock.m} />}
+        {s.coins && (
+          <div className="coins">
+            {s.coins.map((v, i) => (
+              <span key={i} className={`coin c${v}`}>
+                {v}
+              </span>
+            ))}
+          </div>
+        )}
+        {s.pattern && (
+          <div className="pattern">
+            {s.pattern.map((p, i) =>
+              p === '?' ? (
+                <span key={i} className={`h-box pat${solved ? ' solved' : ''}`}>
+                  {solved ? q.answer : '?'}
+                </span>
+              ) : (
+                <span key={i} className="pat-item">
+                  {p}
+                </span>
+              ),
+            )}
+          </div>
+        )}
         {s.parts && (
           <div className="h-parts">
             {s.parts.map((p, i) =>
@@ -168,5 +196,28 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: HQuestion; isLa
         )}
       </div>
     </>
+  )
+}
+
+/** 바늘 시계 (m은 0 또는 30) */
+export function Clock({ h, m }: { h: number; m: number }) {
+  const hourDeg = ((h % 12) + m / 60) * 30
+  const minDeg = m * 6
+  return (
+    <svg className="clock" viewBox="0 0 200 200" role="img" aria-label="시계">
+      <circle cx="100" cy="100" r="94" fill="#fff" stroke="#4a3b6b" strokeWidth="8" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const n = i + 1
+        const a = (n * 30 * Math.PI) / 180
+        return (
+          <text key={n} x={100 + 72 * Math.sin(a)} y={100 - 72 * Math.cos(a)} textAnchor="middle" dominantBaseline="central" className="clock-num">
+            {n}
+          </text>
+        )
+      })}
+      <line x1="100" y1="100" x2="100" y2="50" stroke="#ff7a59" strokeWidth="10" strokeLinecap="round" transform={`rotate(${hourDeg} 100 100)`} />
+      <line x1="100" y1="100" x2="100" y2="28" stroke="#4a8df0" strokeWidth="6" strokeLinecap="round" transform={`rotate(${minDeg} 100 100)`} />
+      <circle cx="100" cy="100" r="8" fill="#4a3b6b" />
+    </svg>
   )
 }

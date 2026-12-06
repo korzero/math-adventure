@@ -1,7 +1,10 @@
 import { eulReul, hasBatchim } from '../game/korean'
 import { pick, shuffle } from '../game/questions'
+import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
+  BATCHIM_WORDS,
   CONSONANT_NAME,
+  JONG,
   EASY_CONSONANTS,
   EASY_VOWELS,
   WORDS,
@@ -13,15 +16,17 @@ import {
   type Word,
 } from './hangul'
 
-export type HangulKind = 'match' | 'jamo' | 'syllable' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
+export type HangulKind = 'match' | 'jamo' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound'
 
 export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean }[] = [
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
   { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
   { kind: 'syllable', emoji: '🎵', title: '글자 듣고 찾기', desc: '나 → 나', say: '글자 듣고 찾기! 소리를 듣고 글자를 찾아요.', easy: true },
+  { kind: 'write', emoji: '✍️', title: '한글 따라 쓰기', desc: 'ㄱ·ㅏ·가 쓰기', say: '한글 따라 쓰기! 손가락으로 글자를 따라 써요.', easy: true },
   { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
   { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
   { kind: 'build', emoji: '🧩', title: '글자 만들기', desc: 'ㄱ + ㅏ = 가', say: '글자 만들기! 자음과 모음을 합치면 어떤 글자가 될까?' },
+  { kind: 'batchim', emoji: '🧱', title: '받침 놀이', desc: '고 + ㅁ = 곰', say: '받침 놀이! 글자 밑에 받침을 붙이면 어떤 글자가 될까?' },
   { kind: 'blank', emoji: '✏️', title: '빈칸 글자', desc: '토 □ = 토끼', say: '빈칸 글자! 낱말에서 빠진 글자를 찾아요.' },
   { kind: 'read', emoji: '📖', title: '낱말 읽기', desc: '읽고 그림 고르기', say: '낱말 읽기! 낱말을 읽고 맞는 그림을 골라요.' },
   { kind: 'listen', emoji: '👂', title: '듣고 고르기', desc: '듣고 낱말 고르기', say: '듣고 고르기! 소리를 듣고 맞는 낱말을 골라요.' },
@@ -30,26 +35,8 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
 
 export const eunNeunW = (w: string) => (hasBatchim(w) ? '은' : '는')
-export const ieyoW = (w: string) => (hasBatchim(w) ? '이에요' : '예요')
 
-export interface Choice {
-  id: string
-  text?: string // 글자·낱말
-  emoji?: string // 그림
-  name: string // 틀렸을 때 읽어 줄 이름
-}
-
-export interface HQuestion {
-  kind: HangulKind
-  /** 화면 가운데 보여 줄 것 */
-  show: { emoji?: string; text?: string; parts?: string[]; listen?: boolean }
-  prompt: string // 화면 글
-  say: string // 읽어 줄 말
-  choices: Choice[]
-  answer: string
-  /** 맞힌 뒤 보여 줄 그림·낱말과 읽어 줄 말 */
-  reveal: { emoji?: string; text?: string; say: string }
-}
+type HQuestion = ChoiceQuestion
 
 const syl = (s: string): Choice => ({ id: s, text: s, name: `${s}` })
 const pic = (w: Word): Choice => ({ id: w.word, emoji: w.emoji, name: w.word })
@@ -252,7 +239,40 @@ function makeBuild(): HQuestion {
   }
 }
 
+/** 받침 놀이: 고 + ㅁ = 곰 */
+function makeBatchim(word: Word): HQuestion {
+  const ans = word.word
+  const d = decompose(ans)!
+  const base = compose(d.cho, d.jung)
+  const jamo = JONG[d.jong]
+  const name = CONSONANT_NAME[jamo]
+  // 받침 없는 글자 하나, 다른 받침을 붙인 글자 하나
+  const other = others(
+    Object.keys(JONG)
+      .map(Number)
+      .filter((j) => j !== d.jong)
+      .map((j) => compose(d.cho, d.jung, j)),
+    (x) => x,
+    ans,
+    1,
+  )
+  return {
+    kind: 'batchim',
+    show: { emoji: word.emoji, parts: [base, '+', jamo, '=', '?'] },
+    prompt: '받침을 붙이면 어떤 글자가 될까요?',
+    say: `${base}에 ${name} 받침을 붙이면 어떤 글자가 될까?`,
+    choices: shuffle([ans, base, ...other]).map(syl),
+    answer: ans,
+    reveal: { text: ans, say: `${ans}! ${base}에 ${name}${eulReul(name)} 붙이면 ${ans}` },
+  }
+}
+
 export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
+  if (kind === 'batchim') {
+    const list = shuffle(BATCHIM_WORDS)
+    while (list.length < count) list.push(pick(BATCHIM_WORDS))
+    return list.slice(0, count).map(makeBatchim)
+  }
   if (kind === 'match' || kind === 'jamo' || kind === 'syllable') {
     // 한 판에 같은 것이 두 번 나오지 않게 (글자는 자음도 겹치지 않게 골고루)
     const keys: string[] = []

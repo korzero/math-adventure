@@ -86,6 +86,11 @@ export const SECTIONS: { title: string; levels: number[] }[] = [
 /** 추천 순서: 앞 단계를 익히면 다음 단계를 추천 */
 export const LEARNING_PATH = [10, 8, 9, 1, 3, 2, 4, 12, 5, 6, 7, 11]
 
+/** 틀린 문제 다시 하기: 여러 단계의 문제를 섞어 내므로 단계 하나에 매이지 않아요 */
+export const REVIEW_LEVEL: Level = {
+  id: 0, icon: '🔁', label: '다시 해 보기', sub: '틀린 문제', ops: [], min: 1, max: 10, numbersOk: false,
+}
+
 /** 놀이터 미니게임 기록용 단계 번호 */
 export const MINI_LEVELS = { balloon: 20, stones: 21 } as const
 

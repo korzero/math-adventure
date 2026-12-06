@@ -1,29 +1,24 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import type { TraceItem } from '../game/trace'
 import confetti from 'canvas-confetti'
 import { TopBar } from '../components/TopBar'
-import { countWord, shuffle } from '../game/questions'
 import { speak, stopSpeaking } from '../lib/speech'
 import { sfx } from '../lib/sound'
 
-const FONT = '"Arial Rounded MT Bold", "SF Pro Rounded", ui-rounded, system-ui, sans-serif'
-const ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
-const PER_ROUND = 5
+const FONT =
+  '"Arial Rounded MT Bold", "SF Pro Rounded", ui-rounded, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif'
 const GRID = 160 // 채점용 해상도
 
 type Pt = [number, number]
 
-/** 아직 덜 쓴 숫자부터 5개 */
-function pickDigits(traced: Record<string, number>): number[] {
-  const fresh = ORDER.filter((d) => (traced[d] ?? 0) < 2)
-  const rest = shuffle(ORDER.filter((d) => !fresh.slice(0, PER_ROUND).includes(d)))
-  return [...fresh, ...rest].slice(0, PER_ROUND)
-}
+/** 숫자는 크게, 한글은 네모 칸을 꽉 채우니 조금 작게 */
+const glyphScale = (g: string) => (/^[0-9]$/.test(g) ? 0.86 : 0.74)
 
-function drawGlyph(ctx: CanvasRenderingContext2D, d: number, size: number) {
-  ctx.font = `800 ${size * 0.86}px ${FONT}`
+function drawGlyph(ctx: CanvasRenderingContext2D, g: string, size: number) {
+  ctx.font = `800 ${size * glyphScale(g)}px ${FONT}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(String(d), size / 2, size * 0.53)
+  ctx.fillText(g, size / 2, size * 0.53)
 }
 
 function mask(draw: (ctx: CanvasRenderingContext2D) => void): Uint8Array {
@@ -50,13 +45,12 @@ function strokePath(ctx: CanvasRenderingContext2D, strokes: Pt[][], scale: numbe
 }
 
 /** 글자를 얼마나 덮었는지(coverage)와 글자 밖으로 얼마나 나갔는지(precision) */
-function score(d: number, strokes: Pt[][]) {
+function score(d: string, strokes: Pt[][]) {
   const glyph = mask((ctx) => drawGlyph(ctx, d, GRID))
   const near = mask((ctx) => {
     drawGlyph(ctx, d, GRID)
     ctx.lineWidth = GRID * 0.07
-    ctx.font = `800 ${GRID * 0.86}px ${FONT}`
-    ctx.strokeText(String(d), GRID / 2, GRID * 0.53)
+    ctx.strokeText(d, GRID / 2, GRID * 0.53)
   })
   const thick = mask((ctx) => strokePath(ctx, strokes, GRID, GRID * 0.11))
   const thin = mask((ctx) => strokePath(ctx, strokes, GRID, GRID * 0.03))
@@ -74,19 +68,17 @@ function score(d: number, strokes: Pt[][]) {
   return { coverage: g ? gc / g : 0, precision: t ? tin / t : 0 }
 }
 
-const sayDigit = (d: number) => (d === 0 ? '숫자 0, 영! 따라 써 볼까?' : `숫자 ${d}, ${countWord(d)}! 따라 써 볼까?`)
-
 interface Props {
-  traced: Record<string, number>
+  make: () => TraceItem[]
   onBack: () => void
-  onDigit: (d: number) => void
-  onFinish: (done: number[]) => void
+  onGlyph: (g: string) => void
+  onFinish: (done: string[], total: number) => void
 }
 
-export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
-  const [digits] = useState(() => pickDigits(traced))
+export function Trace({ make, onBack, onGlyph, onFinish }: Props) {
+  const [items] = useState(make)
   const [idx, setIdx] = useState(0)
-  const [done, setDone] = useState<number[]>([])
+  const [done, setDone] = useState<string[]>([])
   const [success, setSuccess] = useState(false)
   const [msg, setMsg] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -95,7 +87,8 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
   const strokes = useRef<Pt[][]>([])
   const drawing = useRef(false)
   const [size, setSize] = useState(0)
-  const d = digits[idx]
+  const item = items[idx]
+  const d = item.glyph
 
   // 크기 맞추기
   useEffect(() => {
@@ -121,7 +114,7 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
       g.setLineDash([10, 10])
       g.lineWidth = 3
       g.strokeStyle = '#b9a2e6'
-      g.strokeText(String(d), size / 2, size * 0.53)
+      g.strokeText(d, size / 2, size * 0.53)
     }
     const k = ink.current?.getContext('2d')
     if (k) {
@@ -137,9 +130,9 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
 
   useEffect(() => {
     strokes.current = []
-    const t = window.setTimeout(() => speak(sayDigit(d)), 300)
+    const t = window.setTimeout(() => speak(item.say), 300)
     return () => clearTimeout(t)
-  }, [d])
+  }, [item])
 
   const point = (e: PointerEvent): Pt => {
     const r = ink.current!.getBoundingClientRect()
@@ -154,8 +147,8 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
       setMsg('')
       sfx.correct()
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
-      speak(`잘 썼어요! 숫자 ${d}!`)
-      onDigit(d)
+      speak(item.doneSay)
+      onGlyph(d)
       setDone((x) => [...x, d])
     } else if (manual) {
       const m = precision < 0.72 ? '선 밖으로 조금 나갔어요. 다시 써 볼까?' : '조금 더 따라 써 볼까?'
@@ -177,8 +170,8 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
     strokes.current = []
     setSuccess(false)
     setMsg('')
-    if (idx + 1 < digits.length) setIdx(idx + 1)
-    else onFinish(done)
+    if (idx + 1 < items.length) setIdx(idx + 1)
+    else onFinish(done, items.length)
   }
 
   return (
@@ -190,7 +183,7 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
         }}
       >
         <div className="progress">
-          {digits.map((x, i) => (
+          {items.map(({ glyph: x }, i) => (
             <span key={i} className={`dot${i === idx ? ' now' : ''}`}>
               {done.includes(x) && i <= idx ? '⭐' : i === idx ? '✏️' : ''}
             </span>
@@ -200,12 +193,10 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
 
       <div className="trace-main">
         <div className="trace-side">
-          <button className="round-btn" aria-label="다시 듣기" onClick={() => speak(sayDigit(d))}>
+          <button className="round-btn" aria-label="다시 듣기" onClick={() => speak(item.say)}>
             🔊
           </button>
-          <div className="trace-count" aria-label={`${d}개`}>
-            {d === 0 ? <span className="trace-zero">텅 비었어요</span> : Array.from({ length: d }, (_, i) => <span key={i}>🍎</span>)}
-          </div>
+          {item.side}
         </div>
 
         <div className="trace-box" ref={box}>
@@ -239,7 +230,7 @@ export function Trace({ traced, onBack, onDigit, onFinish }: Props) {
         <div className="trace-side">
           {success ? (
             <button className="next-btn" onClick={next}>
-              {idx + 1 === digits.length ? '끝! 🎁' : '다음 ▶'}
+              {idx + 1 === items.length ? '끝! 🎁' : '다음 ▶'}
             </button>
           ) : (
             <>

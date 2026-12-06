@@ -6,6 +6,7 @@ import {
   equationParts,
   equationQuestion,
   equationSpeech,
+  fromFact,
   makeRound,
   pick,
   solvedMark,
@@ -14,6 +15,7 @@ import {
   type Question,
 } from '../game/questions'
 import { eunNeun } from '../game/korean'
+import type { ReviewFact } from '../game/stats'
 import { ENCOURAGE, PRAISE } from '../game/phrases'
 import { Scene } from '../components/Scene'
 import { TopBar } from '../components/TopBar'
@@ -27,6 +29,8 @@ interface Props {
   world: World
   level: Level
   review: Fact[]
+  /** 틀린 문제 다시 하기: 이 문제들만 그대로 냅니다 */
+  fixed?: ReviewFact[]
   numbersOnly: boolean
   voicePraise: boolean
   roundSize: number
@@ -40,8 +44,13 @@ interface Solved {
   ms: number
 }
 
-export function Game({ world, level, review, numbersOnly, voicePraise, roundSize, onBack, onFinish }: Props) {
-  const [questions] = useState(() => makeRound(world, level, review, roundSize))
+export function Game({ world, level, review, fixed, numbersOnly, voicePraise, roundSize, onBack, onFinish }: Props) {
+  const [questions] = useState(() => {
+    if (!fixed) return makeRound(world, level, review, roundSize)
+    const out: Question[] = []
+    for (const f of fixed) out.push({ ...fromFact(world, f, out[out.length - 1]?.scenario), review: true })
+    return out
+  })
   const [idx, setIdx] = useState(0)
   const [attempts, setAttempts] = useState<Attempt[]>([])
   const np = numbersOnly && level.numbersOk
@@ -49,7 +58,7 @@ export function Game({ world, level, review, numbersOnly, voicePraise, roundSize
   const handleSolved = ({ ok, tries, ms }: Solved) => {
     const q = questions[idx]
     const attempt: Attempt = {
-      t: Date.now(), d: dateKey(), w: world.id, l: level.id, op: q.op, a: q.a, b: q.b, ok, tries, ms,
+      t: Date.now(), d: dateKey(), w: world.id, l: fixed?.[idx]?.l ?? level.id, op: q.op, a: q.a, b: q.b, ok, tries, ms,
       ...(np ? { np: true } : {}),
     }
     const next = [...attempts, attempt]

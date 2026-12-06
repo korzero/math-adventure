@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
-import { levelName, masteredLevels, summarize } from '../game/stats'
+import { allReviewFacts, levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
 import { HANGUL_KINDS } from '../hangul/questions'
+import { THINK_KINDS } from '../think/questions'
 import { koreanVoices, onVoicesChanged, speak, voiceQuality } from '../lib/speech'
 import {
   dateKey,
@@ -157,7 +158,10 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
           ) : (
             <p className="p-note">아직 틀린 문제가 없어요.</p>
           )}
-          <p className="p-note">최근 2주 안에 틀린 문제는 같은 단계를 할 때 한 판에 2개까지 다시 나옵니다.</p>
+          <p className="p-note">
+            최근 2주 안에 틀린 문제는 같은 단계를 할 때 한 판에 2개까지 다시 나옵니다. 세계 고르기 화면의 '틀린 문제 다시
+            하기'로 모아서 풀 수도 있어요 (지금 {allReviewFacts(progress.log).length}문제).
+          </p>
         </section>
 
         <section className="p-card">
@@ -172,27 +176,14 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
           </div>
         </section>
 
-        <section className="p-card">
-          <h3>가나다 한글 놀이</h3>
-          <div className="little-stats">
-            {HANGUL_KINDS.map((k) => {
-              const st = progress.hangul[k.kind]
-              return (
-                <span key={k.kind}>
-                  {k.emoji} {k.title}{' '}
-                  {st?.n ? (
-                    <>
-                      <b>{Math.round((st.ok / st.n) * 100)}%</b> ({st.n}문제)
-                    </>
-                  ) : (
-                    '–'
-                  )}
-                </span>
-              )
-            })}
-          </div>
-          <p className="p-note">처음에 바로 맞힌 비율입니다. 한글 놀이도 별·스티커·하루 목표·이용 시간에 함께 들어갑니다.</p>
-        </section>
+        <KindStats title="가나다 한글 놀이" kinds={HANGUL_KINDS} stats={progress.hangul}>
+          처음에 바로 맞힌 비율입니다 (따라 쓰기는 다 쓴 비율). 📦 낱말 상자에 낱말 <b>{progress.words.length}</b>개를
+          모았어요.
+        </KindStats>
+
+        <KindStats title="생각 놀이 (놀이터)" kinds={THINK_KINDS} stats={progress.think}>
+          시계 보기, 돈 세기, 규칙 찾기. 처음에 바로 맞힌 비율입니다.
+        </KindStats>
 
         <section className="p-card">
           <h3>🧸 꼬마 놀이방</h3>
@@ -503,6 +494,45 @@ function BackupSection({ progress, onRestore }: { progress: Progress; onRestore:
         </div>
       )}
       {msg && <p className="p-note">{msg}</p>}
+    </section>
+  )
+}
+
+/** 놀이 종류별 정답률 */
+function KindStats({
+  title,
+  kinds,
+  stats,
+  children,
+}: {
+  title: string
+  kinds: { kind: string; emoji: string; title: string }[]
+  stats: Record<string, { n: number; ok: number }>
+  children: ReactNode
+}) {
+  return (
+    <section className="p-card">
+      <h3>{title}</h3>
+      <div className="little-stats">
+        {kinds.map((k) => {
+          const st = stats[k.kind]
+          return (
+            <span key={k.kind}>
+              {k.emoji} {k.title}{' '}
+              {st?.n ? (
+                <>
+                  <b>{Math.round((st.ok / st.n) * 100)}%</b> ({st.n}문제)
+                </>
+              ) : (
+                '–'
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <p className="p-note">
+        {children} 별·스티커·하루 목표·이용 시간에 함께 들어갑니다.
+      </p>
     </section>
   )
 }

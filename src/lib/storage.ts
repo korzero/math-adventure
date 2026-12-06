@@ -57,6 +57,11 @@ export interface Progress {
   little: Little
   /** 한글 놀이 종류별 기록: 푼 문제 수, 처음에 바로 맞힌 수 */
   hangul: Record<string, { n: number; ok: number }>
+  /** 생각 놀이(시계·돈·규칙) 종류별 기록 */
+  think: Record<string, { n: number; ok: number }>
+  /** 오늘의 낱말로 모은 낱말(모은 순서)과 마지막으로 받은 날 */
+  words: string[]
+  wordDate: string
 }
 
 export const ROUND_SIZES = [5, 8, 10]
@@ -87,6 +92,9 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   traced: {},
   little: { stamps: 0, trophies: 0, plays: 0, gallery: [] },
   hangul: {},
+  think: {},
+  words: [],
+  wordDate: '',
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -139,17 +147,30 @@ export function normalizeProgress(raw: unknown): Progress {
     },
     traced: numRecord(raw.traced),
     little: normalizeLittle(raw.little),
-    hangul: isObj(raw.hangul)
-      ? Object.fromEntries(
-          Object.entries(raw.hangul)
-            .filter(([, v]) => isObj(v))
-            .map(([k, v]) => {
-              const o = v as Record<string, unknown>
-              return [k, { n: Math.max(0, num(o.n, 0)), ok: Math.max(0, num(o.ok, 0)) }]
-            }),
-        )
-      : {},
+    hangul: kindStats(raw.hangul),
+    think: kindStats(raw.think),
+    words: [...new Set(arr<string>(raw.words, str))],
+    wordDate: str(raw.wordDate) ? (raw.wordDate as string) : '',
   }
+}
+
+/** 놀이 종류별 기록: 푼 문제 수, 처음에 바로 맞힌 수 */
+function kindStats(raw: unknown): Record<string, { n: number; ok: number }> {
+  if (!isObj(raw)) return {}
+  return Object.fromEntries(
+    Object.entries(raw)
+      .filter(([, v]) => isObj(v))
+      .map(([k, v]) => {
+        const o = v as Record<string, unknown>
+        return [k, { n: Math.max(0, num(o.n, 0)), ok: Math.max(0, num(o.ok, 0)) }]
+      }),
+  )
+}
+
+/** 종류별 기록에 한 판 결과를 더합니다 */
+export function addKindStat(rec: Record<string, { n: number; ok: number }>, kind: string, results: boolean[]) {
+  const cur = rec[kind] ?? { n: 0, ok: 0 }
+  return { ...rec, [kind]: { n: cur.n + results.length, ok: cur.ok + results.filter(Boolean).length } }
 }
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i

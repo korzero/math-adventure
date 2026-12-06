@@ -7,6 +7,7 @@ import { ParentGate } from '../components/ParentGate'
 import { bestKey, goalStreak, roundsToday, type Progress } from '../lib/storage'
 import { speak } from '../lib/speech'
 import { sfx, unlockAudio } from '../lib/sound'
+import { THINK_KINDS, type ThinkKind } from '../think/questions'
 
 export function Home({
   progress,
@@ -128,20 +129,36 @@ export function DailyGoal({ done, goal, streak }: { done: number; goal: number; 
 
 export function Worlds({
   stars,
+  reviewCount,
   onBack,
   onPick,
   onPlayground,
+  onReview,
 }: {
   stars: number
+  reviewCount: number
   onBack: () => void
   onPick: (w: World) => void
   onPlayground: () => void
+  onReview: () => void
 }) {
   return (
     <div className="screen worlds">
       <TopBar onBack={onBack} backIcon="🏠" stars={stars}>
         <h2 className="screen-title">어디로 갈까?</h2>
       </TopBar>
+      {reviewCount > 0 && (
+        <button
+          className="review-banner"
+          onClick={() => {
+            sfx.tap()
+            speak('어려웠던 문제를 다시 해 볼까?')
+            onReview()
+          }}
+        >
+          🔁 틀린 문제 다시 하기 <b>{reviewCount}</b>
+        </button>
+      )}
       <div className="world-cards">
         {WORLDS.map((w) => (
           <button
@@ -162,13 +179,13 @@ export function Worlds({
           className="world-card world-play"
           onClick={() => {
             sfx.tap()
-            speak('놀이터! 풍선 터뜨리기, 공룡 징검다리, 숫자 쓰기!')
+            speak('놀이터! 풍선 터뜨리기, 공룡 징검다리, 숫자 쓰기, 시계, 돈, 규칙 찾기!')
             onPlayground()
           }}
         >
           <span className="world-emoji">🎪</span>
           <span className="world-name">놀이터</span>
-          <span className="world-deco">🎈 🦖 ✏️</span>
+          <span className="world-deco">🎈 ⏰ 🪙</span>
         </button>
       </div>
     </div>
@@ -266,13 +283,14 @@ export function Deco({ world }: { world: World }) {
   )
 }
 
-export type MiniKind = 'balloon' | 'stones' | 'trace'
+export type MiniKind = 'balloon' | 'stones' | 'trace' | ThinkKind
 
 export function Playground({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (k: MiniKind) => void }) {
   const games: { kind: MiniKind; emoji: string; name: string; desc: string; say: string }[] = [
     { kind: 'balloon', emoji: '🎈', name: '풍선 터뜨리기', desc: '정답 풍선을 톡!', say: '풍선 터뜨리기! 정답이 적힌 풍선을 터뜨려요.' },
     { kind: 'stones', emoji: '🦖', name: '공룡 징검다리', desc: '앞으로 뒤로 폴짝', say: '공룡 징검다리! 공룡이 몇 번 돌에 갈까요?' },
     { kind: 'trace', emoji: '✏️', name: '숫자 쓰기', desc: '손가락으로 따라 써요', say: '숫자 쓰기! 손가락으로 숫자를 따라 써요.' },
+    ...THINK_KINDS.map((k) => ({ kind: k.kind, emoji: k.emoji, name: k.title, desc: k.desc, say: k.say })),
   ]
   return (
     <div className="screen worlds playground">

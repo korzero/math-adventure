@@ -11,6 +11,9 @@ export const CONSONANT_NAME: Record<string, string> = {
   ㄲ: '쌍기역', ㄸ: '쌍디귿', ㅃ: '쌍비읍', ㅆ: '쌍시옷', ㅉ: '쌍지읒',
 }
 
+/** 받침 놀이에 쓰는 받침(종성 번호 → 자음) */
+export const JONG: Record<number, string> = { 1: 'ㄱ', 4: 'ㄴ', 8: 'ㄹ', 16: 'ㅁ', 17: 'ㅂ', 19: 'ㅅ', 21: 'ㅇ' }
+
 /** 글자 만들기에 쓰는 쉬운 자음과 모음 */
 export const EASY_CONSONANTS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']
 export const EASY_VOWELS = ['ㅏ', 'ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ', 'ㅜ', 'ㅠ', 'ㅡ', 'ㅣ']
@@ -62,4 +65,17 @@ export const WORDS: Word[] = [
   { word: '치즈', emoji: '🧀' }, { word: '케이크', emoji: '🍰' }, { word: '라면', emoji: '🍜' },
   { word: '도넛', emoji: '🍩' }, { word: '고슴도치', emoji: '🦔' }, { word: '부엉이', emoji: '🦉' },
   { word: '파도', emoji: '🌊' }, { word: '무지개', emoji: '🌈' }, { word: '선물', emoji: '🎁' },
+]
+
+// 받침 하나 있는 한 글자 낱말 (받침 놀이)
+export const BATCHIM_WORDS: Word[] = [
+  { word: '곰', emoji: '🐻' }, { word: '달', emoji: '🌙' }, { word: '별', emoji: '⭐' },
+  { word: '손', emoji: '✋' }, { word: '문', emoji: '🚪' }, { word: '공', emoji: '⚽' },
+  { word: '집', emoji: '🏠' }, { word: '밥', emoji: '🍚' }, { word: '말', emoji: '🐴' },
+  { word: '눈', emoji: '👀' }, { word: '귤', emoji: '🍊' }, { word: '발', emoji: '🦶' },
+  { word: '산', emoji: '⛰️' }, { word: '섬', emoji: '🏝️' }, { word: '물', emoji: '💧' },
+  { word: '불', emoji: '🔥' }, { word: '빵', emoji: '🍞' }, { word: '책', emoji: '📚' },
+  { word: '양', emoji: '🐑' }, { word: '국', emoji: '🍲' }, { word: '떡', emoji: '🍡' },
+  { word: '컵', emoji: '🥤' }, { word: '콩', emoji: '🫘' }, { word: '옷', emoji: '👕' },
+  { word: '꿀', emoji: '🍯' }, { word: '붓', emoji: '🖌️' },
 ]

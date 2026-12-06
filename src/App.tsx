@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ALL_STICKERS, WORLDS, type Level, type Sticker, type World } from './game/data'
+import { ALL_STICKERS, REVIEW_LEVEL, WORLDS, type Level, type Sticker, type World } from './game/data'
 import { pick } from './game/questions'
-import { isMastered, levelName, recommendedLevel, reviewFacts } from './game/stats'
+import { allReviewFacts, isMastered, levelName, recommendedLevel, reviewFacts } from './game/stats'
 import {
+  addKindStat,
   bestKey,
   dateKey,
   emptyProgress,
@@ -29,15 +30,22 @@ import { Shop } from './screens/Shop'
 import { Balloon } from './screens/Balloon'
 import { Stones } from './screens/Stones'
 import { Trace } from './screens/Trace'
+import { digitItems } from './game/trace'
 import { LittleDone, LittleRoom, STAMPS_PER_BOARD, type LittleKind } from './little/LittleRoom'
 import { Coloring } from './little/Coloring'
 import { Memory } from './little/Memory'
 import { Quiz } from './little/Quiz'
 import { HangulMenu } from './hangul/HangulMenu'
-import { HangulGame } from './hangul/HangulGame'
-import type { HangulKind } from './hangul/questions'
+import { ChoiceGame } from './components/ChoiceGame'
+import { HANGUL_KINDS, makeHangulRound, type HangulKind } from './hangul/questions'
+import { hangulTraceItems } from './hangul/write'
+import { WordOfDay } from './hangul/WordOfDay'
+import { todayWord } from './hangul/words'
+import { THINK_KINDS, makeThinkRound } from './think/questions'
 
 const GOAL_BONUS = 5
+/** 이용 시간을 재고, 시간을 다 쓰면 막는 화면 */
+const PLAY_SCREENS = ['game', 'review', 'mini', 'hangul-game']
 const TICK = 5 // 이용 시간을 재는 간격(초)
 
 type Screen =
@@ -45,6 +53,8 @@ type Screen =
   | { name: 'worlds' }
   | { name: 'levels'; world: World }
   | { name: 'game'; world: World; level: Level; round: number }
+  | { name: 'review'; world: World; round: number }
+  | { name: 'word' }
   | { name: 'playground' }
   | { name: 'mini'; kind: MiniKind; world: World; round: number }
   | {
@@ -85,7 +95,7 @@ interface Finish {
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
-  const playing = screen.name === 'game' || screen.name === 'mini' || screen.name === 'hangul-game'
+  const playing = PLAY_SCREENS.includes(screen.name)
 
   useEffect(() => saveProgress(progress), [progress])
   useEffect(() => setSlowSpeech(progress.settings.slowSpeech), [progress.settings.slowSpeech])
@@ -107,9 +117,12 @@ export default function App() {
 
   const go = (next: Screen) => {
     // 시간을 다 썼으면 새 판 대신 쉬는 화면
-    if ((next.name === 'game' || next.name === 'mini' || next.name === 'hangul-game') && overTimeLimit(progress)) {
+    if (PLAY_SCREENS.includes(next.name) && overTimeLimit(progress)) {
       stopSpeaking()
       setScreen({ name: 'rest' })
+    } else if (next.name === 'review' && !allReviewFacts(progress.log).length) {
+      // 다시 할 문제를 다 맞혔으면 세계 고르기로
+      setScreen({ name: 'worlds' })
     } else setScreen(next)
   }
 
@@ -188,6 +201,8 @@ export default function App() {
       return { ...l, gallery: all.filter((a) => kept.has(a)) }
     })
 
+  const traceOne = (g: string) => setProgress((p) => ({ ...p, traced: { ...p.traced, [g]: (p.traced[g] ?? 0) + 1 } }))
+
   const startGame = (world: World, level: Level) => go({ name: 'game', world, level, round: Date.now() })
   const startMini = (kind: MiniKind) => go({ name: 'mini', kind, world: pick(WORLDS), round: Date.now() })
 
@@ -211,6 +226,8 @@ export default function App() {
           onBack={() => setScreen({ name: 'home' })}
           onPick={(world) => setScreen({ name: 'levels', world })}
           onPlayground={() => setScreen({ name: 'playground' })}
+          reviewCount={allReviewFacts(progress.log).length}
+          onReview={() => go({ name: 'review', world: pick(WORLDS), round: Date.now() })}
         />
       )
     case 'levels':
@@ -245,6 +262,28 @@ export default function App() {
           }
         />
       )
+    case 'review':
+      return (
+        <Game
+          key={screen.round}
+          world={screen.world}
+          level={REVIEW_LEVEL}
+          review={[]}
+          fixed={allReviewFacts(progress.log).slice(0, progress.settings.roundSize)}
+          numbersOnly={false}
+          voicePraise={progress.settings.voicePraise}
+          roundSize={progress.settings.roundSize}
+          onBack={() => setScreen({ name: 'worlds' })}
+          onFinish={(attempts) =>
+            finishRound({
+              world: screen.world,
+              attempts,
+              again: { name: 'review', world: pick(WORLDS), round: Date.now() },
+              back: { name: 'worlds' },
+            })
+          }
+        />
+      )
     case 'playground':
       return <Playground stars={progress.stars} onBack={() => setScreen({ name: 'worlds' })} onPick={startMini} />
     case 'mini': {
@@ -262,13 +301,36 @@ export default function App() {
         return <Balloon key={k} {...common} count={progress.settings.roundSize} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
       if (screen.kind === 'stones')
         return <Stones key={k} {...common} count={progress.settings.roundSize} world={screen.world.id} voicePraise={progress.settings.voicePraise} onFinish={finish} />
+      if (screen.kind === 'trace')
+        return (
+          <Trace
+            key={k}
+            {...common}
+            make={() => digitItems(progress.traced)}
+            onGlyph={traceOne}
+            onFinish={(done) => finish([], done.length)}
+          />
+        )
+      const think = THINK_KINDS.find((x) => x.kind === screen.kind)!
       return (
-        <Trace
+        <ChoiceGame
           key={k}
           {...common}
-          traced={progress.traced}
-          onDigit={(d) => setProgress((p) => ({ ...p, traced: { ...p.traced, [d]: (p.traced[d] ?? 0) + 1 } }))}
-          onFinish={(done) => finish([], done.length)}
+          make={() => makeThinkRound(think.kind, progress.settings.roundSize)}
+          icon={think.emoji}
+          className="think-game"
+          voicePraise={progress.settings.voicePraise}
+          onFinish={(results) =>
+            finishRound({
+              world: screen.world,
+              attempts: [],
+              extraStars: results.filter(Boolean).length,
+              results,
+              patch: (p) => ({ ...p, think: addKindStat(p.think, think.kind, results) }),
+              again: { ...screen, round: Date.now() },
+              back: { name: 'playground' },
+            })
+          }
         />
       )
     }
@@ -314,35 +376,58 @@ export default function App() {
       return (
         <HangulMenu
           stars={progress.stars}
+          newWord={!todayWord(progress.words, progress.wordDate).got}
           onBack={() => setScreen({ name: 'home' })}
           onPick={(kind) => go({ name: 'hangul-game', kind, round: Date.now() })}
+          onWord={() => setScreen({ name: 'word' })}
         />
       )
-    case 'hangul-game':
+    case 'word':
       return (
-        <HangulGame
+        <WordOfDay
+          words={progress.words}
+          wordDate={progress.wordDate}
+          stars={progress.stars}
+          onBack={() => setScreen({ name: 'hangul' })}
+          onCollect={(w) =>
+            setProgress((p) => ({ ...p, words: [...p.words.filter((x) => x !== w), w], wordDate: dateKey(), stars: p.stars + 1 }))
+          }
+        />
+      )
+    case 'hangul-game': {
+      const kind = screen.kind
+      const finishHangul = (results: boolean[]) =>
+        finishRound({
+          world: pick(WORLDS),
+          attempts: [],
+          extraStars: results.filter(Boolean).length,
+          results,
+          patch: (p) => ({ ...p, hangul: addKindStat(p.hangul, kind, results) }),
+          again: { ...screen, round: Date.now() },
+          back: { name: 'hangul' },
+        })
+      if (kind === 'write')
+        return (
+          <Trace
+            key={screen.round}
+            make={() => hangulTraceItems(progress.traced)}
+            onBack={() => setScreen({ name: 'hangul' })}
+            onGlyph={traceOne}
+            onFinish={(done, total) => finishHangul(Array.from({ length: total }, (_, i) => i < done.length))}
+          />
+        )
+      return (
+        <ChoiceGame
           key={screen.round}
-          kind={screen.kind}
-          count={progress.settings.roundSize}
+          make={() => makeHangulRound(kind, progress.settings.roundSize)}
+          icon={HANGUL_KINDS.find((k) => k.kind === kind)!.emoji}
+          className="hangul-game"
           voicePraise={progress.settings.voicePraise}
           onBack={() => setScreen({ name: 'hangul' })}
-          onFinish={(results) => {
-            const ok = results.filter(Boolean).length
-            finishRound({
-              world: pick(WORLDS),
-              attempts: [],
-              extraStars: ok,
-              results,
-              patch: (p) => {
-                const cur = p.hangul[screen.kind] ?? { n: 0, ok: 0 }
-                return { ...p, hangul: { ...p.hangul, [screen.kind]: { n: cur.n + results.length, ok: cur.ok + ok } } }
-              },
-              again: { ...screen, round: Date.now() },
-              back: { name: 'hangul' },
-            })
-          }}
+          onFinish={finishHangul}
         />
       )
+    }
     case 'little':
       return (
         <LittleRoom

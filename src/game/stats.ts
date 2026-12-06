@@ -97,6 +97,19 @@ export function reviewFacts(log: Attempt[], levelId: number): Fact[] {
     .map(({ op, a, b }) => ({ op, a, b }))
 }
 
+export type ReviewFact = Fact & { l: number }
+
+/** 모든 단계·놀이터에서 최근 2주 안에, 마지막으로 풀었을 때 틀린 문제들(최근 것부터) */
+export function allReviewFacts(log: Attempt[]): ReviewFact[] {
+  const since = Date.now() - 14 * 24 * 3600 * 1000
+  const latest = new Map<string, Attempt>()
+  for (const x of log) if (x.t >= since) latest.set(factKey(x), x)
+  return [...latest.values()]
+    .filter((x) => !x.ok && answerOf(x) >= 1)
+    .sort((p, q) => q.t - p.t)
+    .map(({ op, a, b, l }) => ({ op, a, b, l }))
+}
+
 // ---------- 난이도 추천 ----------
 
 export const MASTERY_COUNT = 10

@@ -1882,3 +1882,117 @@ button {
 }
 .voices button.on { background: #e6f9ee; outline: 3px solid var(--good); }
 .q-tag { background: var(--good); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; margin-left: auto; }
+.hk-write { background: #e6f7c8 !important; }
+.hk-batchim { background: #f3e1d0 !important; }
+.word-banner {
+  width: 100%;
+  border-radius: 28px;
+  border: 5px solid #fff;
+  background: #fffbe6;
+  box-shadow: var(--shadow);
+  padding: clamp(10px, 2vmin, 18px) 20px;
+  font-size: clamp(22px, 3.8vmin, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex: none;
+}
+.word-banner b { background: var(--primary); color: #fff; border-radius: 999px; padding: 2px 14px; font-size: 0.8em; }
+.word-banner span { font-size: 0.75em; opacity: 0.7; }
+.word-banner.new { animation: pulse 1.6s ease-in-out infinite; }
+.word-banner:active { transform: scale(0.97); }
+
+/* 한글 따라 쓰기 옆 그림 */
+.trace-example { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.te-emoji { font-size: clamp(56px, 10vmin, 96px); line-height: 1.1; }
+.te-word { font-size: clamp(24px, 4vmin, 36px); }
+
+/* ---------- 오늘의 낱말 ---------- */
+.word-day {
+  background: linear-gradient(180deg, #fffbe6 0%, #ffeec2 100%);
+  overflow-y: auto;
+}
+.wd-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2vmin, 18px);
+  background: #fff;
+  border-radius: 40px;
+  box-shadow: var(--shadow);
+  padding: clamp(14px, 3vmin, 30px) clamp(20px, 5vmin, 50px);
+  flex: none;
+}
+.wd-emoji { font-size: clamp(90px, 20vmin, 180px); line-height: 1.1; animation: pop-in 0.4s; }
+.wd-letters { display: flex; align-items: center; gap: clamp(8px, 1.6vmin, 14px); }
+.wd-letter {
+  font-size: clamp(54px, 10vmin, 96px);
+  background: #fff6d6;
+  border-radius: 24px;
+  padding: 0 0.25em;
+  box-shadow: var(--shadow);
+}
+.wd-letter:active { transform: scale(0.92); }
+.wd-note { margin: 0; font-size: clamp(18px, 3vmin, 24px); opacity: 0.75; text-align: center; }
+.wd-box { width: 100%; max-width: 1100px; flex: none; }
+.wd-box h3 { margin: 0 0 10px 8px; font-size: clamp(22px, 3.6vmin, 30px); }
+.wd-box h3 small { font-size: 0.7em; opacity: 0.6; }
+.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.wd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #fff;
+  border-radius: 20px;
+  padding: 8px 4px;
+  box-shadow: var(--shadow);
+  font-size: 44px;
+}
+.wd-item small { font-size: 18px; }
+
+/* ---------- 생각 놀이 (놀이터) ---------- */
+.playground .world-cards { overflow-y: auto; align-content: start; }
+.playground .world-card { padding: clamp(12px, 2.4vmin, 24px) 12px; }
+.playground .world-emoji { font-size: clamp(56px, 10vmin, 100px); }
+.play-clock { background: linear-gradient(180deg, #f1ecff 0%, #c8b6ff 100%); }
+.play-money { background: linear-gradient(180deg, #fff9e0 0%, #ffe08a 100%); }
+.play-pattern { background: linear-gradient(180deg, #ffeef4 0%, #ffb8cf 100%); }
+.think-game { background: linear-gradient(180deg, #f7f3ff 0%, #e6dcff 100%); }
+.clock { width: clamp(170px, 36vmin, 320px); height: auto; animation: pop-in 0.4s; }
+.clock-num { font-size: 24px; font-weight: 800; fill: var(--ink); }
+.h-emoji.small { font-size: clamp(56px, 11vmin, 100px); }
+.coins { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 640px; }
+.coin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.15), var(--shadow);
+  animation: pop-in 0.4s;
+}
+.coin.c10 { width: 62px; height: 62px; font-size: 22px; background: #e8b27a; color: #6b3f12; border: 4px solid #c98d4f; }
+.coin.c50 { width: 70px; height: 70px; font-size: 24px; background: #e3e7ea; color: #4a5560; border: 4px solid #b9c1c8; }
+.coin.c100 { width: 78px; height: 78px; font-size: 24px; background: #d6dde2; color: #3c4750; border: 4px solid #a9b3bb; }
+.pattern { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(6px, 1.4vmin, 14px); }
+.pat-item {
+  font-size: clamp(44px, 8vmin, 80px);
+  background: #fff;
+  border-radius: 20px;
+  padding: 0.05em 0.15em;
+  box-shadow: var(--shadow);
+}
+.h-box.pat { font-size: clamp(44px, 8vmin, 80px); padding: 0.05em 0.15em; }
+
+/* 틀린 문제 다시 하기 */
+.review-banner {
+  border-radius: 999px;
+  border: 4px solid #fff;
+  background: #fff1d6;
+  box-shadow: var(--shadow);
+  padding: 8px 26px;
+  font-size: clamp(20px, 3.4vmin, 28px);
+  flex: none;
+}
+.review-banner b { background: var(--primary); color: #fff; border-radius: 999px; padding: 0 12px; margin-left: 6px; }
+.review-banner:active { transform: scale(0.96); }

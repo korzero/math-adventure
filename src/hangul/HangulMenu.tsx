@@ -3,13 +3,31 @@ import { sfx } from '../lib/sound'
 import { speak } from '../lib/speech'
 import { HANGUL_KINDS, type HangulKind } from './questions'
 
-export function HangulMenu({ stars, onBack, onPick }: { stars: number; onBack: () => void; onPick: (k: HangulKind) => void }) {
+interface Props {
+  stars: number
+  newWord: boolean // 오늘의 낱말을 아직 안 받았는지
+  onBack: () => void
+  onPick: (k: HangulKind) => void
+  onWord: () => void
+}
+
+export function HangulMenu({ stars, newWord, onBack, onPick, onWord }: Props) {
   return (
     <div className="screen hangul-menu">
       <TopBar onBack={onBack} backIcon="🏠" stars={stars}>
         <h2 className="screen-title">가나다 한글 놀이</h2>
       </TopBar>
       <div className="hangul-sections">
+        <button
+          className={`word-banner${newWord ? ' new' : ''}`}
+          onClick={() => {
+            sfx.tap()
+            speak('오늘의 낱말')
+            onWord()
+          }}
+        >
+          📅 오늘의 낱말 {newWord ? <b>새 낱말!</b> : <span>📦 낱말 상자</span>}
+        </button>
         {[
           { label: '🌱 처음 해요', list: HANGUL_KINDS.filter((k) => k.easy) },
           { label: '🌳 더 해 봐요', list: HANGUL_KINDS.filter((k) => !k.easy) },
