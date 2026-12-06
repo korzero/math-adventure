@@ -9,6 +9,10 @@
   font-family: ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
   font-weight: 800;
   color: var(--ink);
+  /* 한글 낱말 중간에서 줄이 바뀌지 않게("풍선 터뜨리/기" → "풍선 / 터뜨리기").
+     칸보다 긴 낱말 하나는 넘치지 않도록 그때만 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 * {
@@ -253,7 +257,8 @@ button {
 }
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
+  /* 230px: 가로(1180)에서 4열 — 5열이면 칸이 좁아 "세 수 더하기"·"두 자리 빼기"가 두 줄이 된다 */
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 46%), 1fr));
   gap: clamp(10px, 1.8vmin, 16px);
 }
 .level-card {
@@ -1498,15 +1503,17 @@ button {
   border-radius: 40px;
   border: 5px solid #fff;
   box-shadow: var(--shadow);
-  padding: clamp(14px, 3vmin, 30px) 8px;
+  padding: clamp(10px, 2vmin, 24px) 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   animation: pop-in 0.4s backwards;
 }
 .little-card:active { transform: scale(0.95); }
-.lc-emoji { font-size: clamp(60px, 12vmin, 120px); line-height: 1.1; }
+/* 9칸(3×3)과 도장 줄이 아이패드 가로(높이 820)에도 들어가는 크기 */
+.lc-emoji { font-size: clamp(52px, 10vmin, 110px); line-height: 1.1; }
 .lc-name { font-size: clamp(24px, 4.2vmin, 38px); }
 .lc-coloring { background: #ffd6e8; }
 .lc-colors { background: #fff1b8; }
@@ -1774,7 +1781,7 @@ button {
 .little-stats b { font-size: 24px; }
 
 @media (orientation: portrait) {
-  .little-cards,
+  /* 꼬마 놀이방은 세로에서도 3열 — 2열이면 9번째 카드가 5줄째로 밀려 화면 아래로 잘린다 */
   .pic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stamp-board { grid-template-columns: repeat(5, 1fr); }
   .art-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1964,6 +1971,8 @@ button {
 .playground .world-cards { overflow-y: auto; align-content: start; }
 .playground .world-card { padding: clamp(12px, 2.4vmin, 24px) 12px; }
 .playground .world-emoji { font-size: clamp(56px, 10vmin, 100px); }
+/* 세로(폭 820)의 3열 칸에서도 "풍선 터뜨리기"·"어디에 있을까?"가 한 줄에 들어가는 크기 */
+.playground .world-name { font-size: clamp(24px, 3.8vmin, 36px); }
 .play-clock { background: linear-gradient(180deg, #f1ecff 0%, #c8b6ff 100%); }
 .play-money { background: linear-gradient(180deg, #fff9e0 0%, #ffe08a 100%); }
 .play-pattern { background: linear-gradient(180deg, #ffeef4 0%, #ffb8cf 100%); }
