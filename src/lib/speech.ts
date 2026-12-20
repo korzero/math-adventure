@@ -1,5 +1,4 @@
-import { hasClip, loadIndex, play, prepare, stopClips, type Lang } from './clips'
-import { audioContext } from './sound'
+import { hasClip, loadIndex, play, prepare, stopClips, unlockClips, type Lang } from './clips'
 import { splitEn, splitKo } from './voiceText'
 
 const synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
@@ -36,7 +35,10 @@ export function setVoicePreference(uri: string, f1: boolean) {
   preferred = uri
   useClips = f1
   pickVoice()
-  if (f1) void loadIndex()
+  if (f1) {
+    unlockClips()
+    void loadIndex()
+  }
 }
 
 /** 목록이 늦게 채워지는 기기를 위해 */
@@ -114,7 +116,12 @@ async function clips(lines: Line[], mine: number, onEnd?: () => void) {
     if (!run) return onEnd?.()
     if (run[0].clip) {
       const bufs = ready.slice(used, (used += run.length))
-      return play(bufs, run, slow, () => next(i + 1))
+      // 소리가 시작되지 않으면 남은 말은 기기 목소리로
+      const rest = () => {
+        const left: Line[] = runs.slice(i).map((r) => ({ text: r.map((u) => u.raw).join(' '), lang: r[0].lang }))
+        device(left, () => alive() && onEnd?.())
+      }
+      return play(bufs, run, slow, () => next(i + 1), () => alive() && rest())
     }
     // 기기가 끝났다고 알려 주지 않아도 이어 가요
     let moved = false
@@ -137,7 +144,7 @@ const WAIT = 1800
 
 function say(lines: Line[], onEnd?: () => void) {
   stopSpeaking()
-  if (useClips && audioContext()) void clips(lines, turn, onEnd)
+  if (useClips) void clips(lines, turn, onEnd)
   else device(lines, onEnd)
 }
 
@@ -174,15 +181,18 @@ export function stopSpeaking() {
   synth?.cancel()
 }
 
-// 아이패드는 화면을 누를 때 한 번 말해 두어야 나중에도 기기 목소리를 쓸 수 있어요 (이름 읽기)
-if (synth)
-  document.addEventListener(
-    'click',
-    () => {
-      if (!useClips || synth.speaking) return
-      const u = new SpeechSynthesisUtterance(' ')
-      u.volume = 0
-      synth.speak(u)
-    },
-    { once: true, capture: true },
-  )
+// 아이패드는 화면을 누를 때 한 번 소리를 내 두어야 나중에도 F1과 기기 목소리(이름 읽기)를 쓸 수 있어요
+let primed = false
+document.addEventListener(
+  'click',
+  () => {
+    if (!useClips) return
+    unlockClips()
+    if (!synth || primed || synth.speaking) return
+    primed = true
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    synth.speak(u)
+  },
+  { capture: true },
+)

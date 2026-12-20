@@ -1,6 +1,4 @@
 // 미리 만든 F1 목소리(public/voice)를 내려받아 이어서 틀어요. 만드는 법은 scripts/voice에 있어요.
-import { audioContext } from './sound'
-
 interface Index {
   packs: [file: string, size: number][]
   ko: Record<string, [pack: number, start: number, size: number]>
@@ -16,7 +14,7 @@ const KEEP_SOUNDS = 150
 let index: Index | null = null
 let loading: Promise<Index | null> | null = null
 const packs = new Map<number, Promise<ArrayBuffer>>()
-const sounds = new Map<string, Promise<AudioBuffer>>()
+const sounds = new Map<string, Promise<Float32Array>>()
 
 const openCache = () => (typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(CACHE).catch(() => null))
 
@@ -66,20 +64,21 @@ function pack(i: number): Promise<ArrayBuffer> {
   }, KEEP_PACKS)
 }
 
+const RATE = 24000
+let decoder: OfflineAudioContext | null = null
+/** 소리를 틀지 않고 풀기만 해서, 소리 장치가 쉬고 있어도 돼요 */
+const decode = (data: ArrayBuffer) => (decoder ??= new OfflineAudioContext(1, 1, RATE)).decodeAudioData(data)
+
 /** mp3는 앞뒤에 조용한 틈이 붙어서 잘라요 */
-function trim(ctx: BaseAudioContext, b: AudioBuffer): AudioBuffer {
-  const d = b.getChannelData(0)
+function trim(d: Float32Array): Float32Array {
   let from = 0
   let to = d.length - 1
   while (from < to && Math.abs(d[from]) < 0.0015) from++
   while (to > from && Math.abs(d[to]) < 0.0015) to--
-  const pad = Math.round(b.sampleRate * 0.012)
+  const pad = Math.round(RATE * 0.012)
   from = Math.max(0, from - pad)
   to = Math.min(d.length, to + pad)
-  if (to - from < pad * 3) return b
-  const out = ctx.createBuffer(1, to - from, b.sampleRate)
-  out.getChannelData(0).set(d.subarray(from, to))
-  return out
+  return to - from < pad * 3 ? d : d.slice(from, to)
 }
 
 /** 음높이는 그대로 두고 길이만 늘려요 (천천히 말하기). 파형이 가장 잘 이어지는 곳을 찾아 겹쳐요 */
@@ -112,19 +111,15 @@ export function stretch(x: Float32Array, rate: number, by: number): Float32Array
 
 export const hasClip = (lang: Lang, key: string) => !!index?.[lang][key]
 
-function sound(ctx: AudioContext, lang: Lang, key: string, slow: number): Promise<AudioBuffer> {
-  return touch(sounds, `${lang}:${key}:${slow}`, () => {
+function sound(lang: Lang, key: string, slow: number): Promise<Float32Array> {
+  const id = `${lang}:${key}:${slow}`
+  return touch(sounds, id, () => {
     const p = (async () => {
       const [i, start, size] = index![lang][key]
-      const data = (await pack(i)).slice(start, start + size)
-      const b = trim(ctx, await ctx.decodeAudioData(data))
-      if (slow === 1) return b
-      const long = stretch(b.getChannelData(0), b.sampleRate, slow)
-      const out = ctx.createBuffer(1, long.length, b.sampleRate)
-      out.getChannelData(0).set(long)
-      return out
+      const x = trim((await decode((await pack(i)).slice(start, start + size))).getChannelData(0))
+      return slow === 1 ? x : stretch(x, RATE, slow)
     })()
-    p.catch(() => sounds.delete(`${lang}:${key}:${slow}`))
+    p.catch(() => sounds.delete(id))
     return p
   }, KEEP_SOUNDS)
 }
@@ -136,58 +131,105 @@ export interface Piece {
 }
 
 /** 마디를 모두 준비해요. 늦거나 실패하면 null (기기 목소리로 읽어요) */
-export async function prepare(pieces: Piece[], slow: number, wait: number): Promise<AudioBuffer[] | null> {
-  const ctx = audioContext()
-  if (!ctx) return null
+export async function prepare(pieces: Piece[], slow: number, wait: number): Promise<Float32Array[] | null> {
   const late = new Promise<null>((r) => setTimeout(() => r(null), wait))
   try {
-    if (ctx.state !== 'running') await Promise.race([ctx.resume(), late])
-    if (ctx.state !== 'running') return null
-    return await Promise.race([Promise.all(pieces.map((p) => sound(ctx, p.lang, p.key, slow))), late])
+    return await Promise.race([Promise.all(pieces.map((p) => sound(p.lang, p.key, slow))), late])
   } catch {
     return null
   }
 }
 
-let playing: AudioBufferSourceNode[] = []
-
-/** 이어서 틀고, 다 끝나면 done */
-export function play(buffers: AudioBuffer[], pieces: Piece[], slow: number, done: () => void) {
-  const ctx = audioContext()
-  if (!ctx) return done()
-  // 아이패드가 무음이어도 들리게 (지원하는 기기에서)
-  setSession('playback')
-  let at = ctx.currentTime + 0.02
-  playing = buffers.map((b, i) => {
-    const node = ctx.createBufferSource()
-    node.buffer = b
-    node.connect(ctx.destination)
-    node.start(at)
-    at += b.duration + pieces[i].gap * slow
-    return node
+/** 소리 조각을 쉼을 넣어 이어 붙인 WAV */
+function wav(parts: Float32Array[], gaps: number[]): Blob {
+  const rests = gaps.map((g) => Math.round(g * RATE))
+  const n = parts.reduce((sum, p, i) => sum + p.length + rests[i], 0)
+  const v = new DataView(new ArrayBuffer(44 + n * 2))
+  const str = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)))
+  str(0, 'RIFF')
+  v.setUint32(4, 36 + n * 2, true)
+  str(8, 'WAVEfmt ')
+  v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true)
+  v.setUint16(22, 1, true)
+  v.setUint32(24, RATE, true)
+  v.setUint32(28, RATE * 2, true)
+  v.setUint16(32, 2, true)
+  v.setUint16(34, 16, true)
+  str(36, 'data')
+  v.setUint32(40, n * 2, true)
+  let at = 44
+  parts.forEach((p, i) => {
+    for (const x of p) {
+      v.setInt16(at, Math.max(-1, Math.min(1, x)) * 32767, true)
+      at += 2
+    }
+    at += rests[i] * 2
   })
-  const last = playing.at(-1)
-  if (last) last.onended = done
-  else done()
+  return new Blob([v], { type: 'audio/wav' })
 }
+
+// Web Audio로 틀면 아이패드가 무음 모드일 때 안 들리고, 소리 장치가 멈춰도 알 수 없어요.
+// 그래서 <audio> 하나를 계속 써요. 화면을 누를 때 한 번 틀어 두면 나중에도 저절로 틀 수 있어요.
+let player: HTMLAudioElement | null = null
+let unlocked = false
+let url = ''
+let cancel: (() => void) | null = null
+
+function load(blob: Blob): HTMLAudioElement {
+  player ??= new Audio()
+  if (url) URL.revokeObjectURL(url)
+  url = URL.createObjectURL(blob)
+  player.src = url
+  return player
+}
+
+/** 화면을 누른 순간에 불러요 */
+export function unlockClips() {
+  if (unlocked || cancel) return
+  load(wav([new Float32Array(RATE / 20)], [0]))
+    .play()
+    .then(() => (unlocked = true))
+    .catch(() => {}) // 다음에 누를 때 다시
+}
+
+/** 이어서 틀어요. 다 끝나면 done, 소리가 시작되지 않으면 fail */
+export function play(parts: Float32Array[], pieces: Piece[], slow: number, done: () => void, fail: () => void) {
+  stopClips()
+  const a = load(wav(parts, pieces.map((p) => p.gap * slow)))
+  const seconds = parts.reduce((sum, p, i) => sum + p.length / RATE + pieces[i].gap * slow, 0)
+  const finish = (then?: () => void) => {
+    clearTimeout(timer)
+    a.onplaying = a.onended = a.onerror = null
+    cancel = null
+    then?.()
+  }
+  const giveUp = () => {
+    finish()
+    a.pause()
+    fail()
+  }
+  let timer = setTimeout(giveUp, START_WAIT)
+  a.onplaying = () => {
+    unlocked = true
+    clearTimeout(timer)
+    // 끝났다고 알려 주지 않아도 이어 가요
+    timer = setTimeout(() => finish(done), (seconds + 1.5) * 1000)
+  }
+  a.onended = () => finish(done)
+  a.onerror = giveUp
+  const mine = () => finish()
+  cancel = mine
+  a.play().catch(() => cancel === mine && giveUp())
+}
+
+/** 이만큼 기다려도 소리가 시작되지 않으면 기기 목소리로 읽어요 */
+const START_WAIT = 1500
 
 export function stopClips() {
-  for (const n of playing) {
-    n.onended = null
-    try {
-      n.stop()
-    } catch {
-      // 아직 시작하지 않은 소리
-    }
-    n.disconnect()
-  }
-  playing = []
-}
-
-/** 녹음할 때는 'auto'로 돌려놓아야 마이크가 켜져요 */
-export function setSession(type: 'playback' | 'auto') {
-  const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession
-  if (s && s.type !== type) s.type = type
+  if (!cancel) return
+  cancel()
+  player?.pause()
 }
 
 // ---------- 미리 내려받기 ----------

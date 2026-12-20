@@ -10,7 +10,7 @@ export const setChildName = (name: string) => {
 }
 export const getChildName = () => childName
 
-/** 시우 → 시우야, 지민 → 지민아 */
+/** 하루 → 하루야, 지민 → 지민아 */
 export const callName = (name = childName) => (name ? `${name}${hasBatchim(name) ? '아' : '야'}` : '')
 
 /** 칭찬 한마디. 이름이 있으면 세 번에 한 번쯤 이름을 불러 줘요 */

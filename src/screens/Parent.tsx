@@ -225,7 +225,7 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
               type="text"
               value={settings.childName}
               maxLength={6}
-              placeholder="예: 시우"
+              placeholder="이름"
               autoComplete="off"
               onChange={(e) => onSettings({ ...settings, childName: cleanName(e.target.value) })}
             />

@@ -10,9 +10,6 @@ export function unlockAudio() {
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
 }
 
-/** F1 목소리도 같은 곳으로 틀어요 (lib/clips). 화면을 한 번도 안 눌렀으면 null */
-export const audioContext = () => ctx
-
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.18, slideTo?: number) {
   if (!ctx) return
   const t = ctx.currentTime + start
