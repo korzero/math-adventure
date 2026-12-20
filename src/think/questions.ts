@@ -8,11 +8,12 @@ import { makeSixRound, SIX_MAKERS, type SixKind } from './six'
 import { makeSevenRound, SEVEN_MAKERS, type SevenKind } from './seven'
 import { EIGHT_MAKERS, makeEightRound, type EightKind } from './eight'
 import { makeNineRound, NINE_MAKERS, type NineKind } from './nine'
+import { makeTenRound, TEN_MAKERS, type TenKind } from './ten'
 
-export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | SixKind | SevenKind | EightKind | NineKind | CustomThink
+export type ThinkKind = 'clock' | 'money' | 'pattern' | 'tens' | 'week' | 'share' | 'measure' | MoreKind | ExtraKind | SixKind | SevenKind | EightKind | NineKind | TenKind | CustomThink
 /** 보기 고르기가 아니라 따로 만든 화면으로 하는 생각 놀이 */
-export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice' | 'code' | 'versus' | 'tangram' | 'routine' | 'tictac' | 'rhythm' | 'moves' | 'geo' | 'slide' | 'pipes' | 'market'
-export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice', 'code', 'versus', 'tangram', 'routine', 'tictac', 'rhythm', 'moves', 'geo', 'slide', 'pipes', 'market']
+export type CustomThink = 'sudoku' | 'mirror' | 'simon' | 'diff' | 'order' | 'dice' | 'code' | 'versus' | 'tangram' | 'routine' | 'tictac' | 'rhythm' | 'moves' | 'geo' | 'slide' | 'pipes' | 'market' | 'fishing'
+export const CUSTOM_THINK: CustomThink[] = ['sudoku', 'mirror', 'simon', 'diff', 'order', 'dice', 'code', 'versus', 'tangram', 'routine', 'tictac', 'rhythm', 'moves', 'geo', 'slide', 'pipes', 'market', 'fishing']
 
 /** 놀이터 묶음 */
 export type PlayGroup = 'play' | 'number' | 'shape' | 'life'
@@ -24,6 +25,7 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'seesaw', emoji: '⚖️', title: '시소 균형', desc: '3 + □ = 5', say: '시소 균형! 시소가 똑바로 되려면 몇 개를 놓아야 할까요?', group: 'number' },
   { kind: 'fingers', emoji: '✋', title: '손가락 수', desc: '다섯하고 몇?', say: '손가락 수! 펴진 손가락이 몇 개인지 세어 봐요.', group: 'number' },
   { kind: 'tens', emoji: '🧮', title: '십 묶음 세기', desc: '열 개씩 묶어 세요', say: '십 묶음 세기! 열 개 묶음과 낱개를 세어 모두 몇인지 맞혀요.', group: 'number' },
+  { kind: 'guess', emoji: '🫙', title: '어림하기', desc: '몇 개쯤일까?', say: '어림하기! 하나하나 세지 말고, 몇 개쯤인지 눈으로 어림해 봐요.', group: 'number' },
   { kind: 'hundred', emoji: '💯', title: '100판', desc: '1 큰 수·10 큰 수', say: '백판! 수 배열판에서 빈칸에 들어갈 수를 찾아요.', group: 'number' },
   { kind: 'evenodd', emoji: '👫', title: '짝수·홀수', desc: '둘씩 짝지어요', say: '짝수 홀수! 둘씩 짝지어서 남는 것이 있는지 알아봐요.', group: 'number' },
   { kind: 'numread', emoji: '🗣️', title: '수 읽기', desc: '세 개? 삼 층?', say: '수 읽기! 하나 둘로 읽을까, 일 이로 읽을까?', group: 'number' },
@@ -42,6 +44,7 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'measure', emoji: '📏', title: '어느 것이 더?', desc: '길이·무게·크기', say: '어느 것이 더? 더 긴 것, 더 무거운 것을 찾아요.', group: 'shape' },
   { kind: 'ruler', emoji: '📎', title: '길이 재기', desc: '클립 몇 개?', say: '길이 재기! 클립으로 길이를 재어 봐요.', group: 'shape' },
   { kind: 'cups', emoji: '🥛', title: '들이 재기', desc: '컵으로 몇 번?', say: '들이 재기! 그릇에 물이 얼마나 들어가는지 컵으로 재어 봐요.', group: 'shape' },
+  { kind: 'scale', emoji: '🪶', title: '양팔 저울', desc: '어느 쪽이 무거울까?', say: '양팔 저울! 저울이 내려간 쪽이 더 무거워요. 저울을 보고 무게를 견주어 봐요.', group: 'shape' },
   { kind: 'position', emoji: '🧭', title: '어디에 있을까?', desc: '위·아래·왼쪽·오른쪽', say: '어디에 있을까? 위, 아래, 왼쪽, 오른쪽을 알아봐요.', group: 'shape' },
   { kind: 'town', emoji: '🗺️', title: '우리 동네 지도', desc: '오른쪽으로 2칸', say: '우리 동네 지도! 지도를 보고 길을 따라가 봐요.', group: 'shape' },
   { kind: 'sort', emoji: '🧺', title: '분류하기', desc: '나누고 세어요', say: '분류하기! 같은 것끼리 모으고 세어 봐요.', group: 'shape' },
@@ -54,11 +57,15 @@ export const THINK_KINDS: { kind: ThinkKind; emoji: string; title: string; desc:
   { kind: 'feel', emoji: '😊', title: '마음 알기', desc: '기뻐요·슬퍼요', say: '마음 알기! 얼굴과 일을 보고 어떤 마음인지 알아봐요.', group: 'life' },
   { kind: 'routine', emoji: '🌞', title: '생활 순서', desc: '손 씻기·이 닦기', say: '생활 순서! 손 씻기, 이 닦기처럼 하는 차례를 맞혀요.', group: 'life' },
   { kind: 'cook', emoji: '🍳', title: '요리 놀이', desc: '차례·재료 세기', say: '요리 놀이! 요리하는 차례를 맞히고 재료를 세어 봐요.', group: 'life' },
+  { kind: 'food', emoji: '🥦', title: '골고루 먹기', desc: '밥·고기·채소·우유', say: '골고루 먹기! 음식이 우리 몸에 어떤 힘을 주는지 알아봐요.', group: 'life' },
   { kind: 'science', emoji: '🔬', title: '과학 놀이', desc: '뜰까? 붙을까?', say: '과학 놀이! 물에 뜰까, 자석에 붙을까? 궁금한 것을 알아봐요.', group: 'life' },
   { kind: 'jobs', emoji: '🧑‍🚒', title: '하는 일', desc: '소방관·의사·요리사', say: '하는 일! 소방관, 의사, 요리사는 무슨 일을 할까요?', group: 'life' },
   { kind: 'korea', emoji: '🇰🇷', title: '우리나라', desc: '설날·추석·한글', say: '우리나라! 설날, 추석, 태극기, 한글을 알아봐요.', group: 'life' },
   { kind: 'safety', emoji: '🚦', title: '안전 놀이', desc: '이럴 땐 어떻게?', say: '안전 놀이! 이럴 때는 어떻게 해야 안전할까요?', group: 'life' },
+  { kind: 'recycle', emoji: '♻️', title: '분리수거', desc: '어느 통에 버릴까?', say: '분리수거! 다 쓴 물건을 어느 통에 버려야 다시 쓸 수 있을까요?', group: 'life' },
   { kind: 'nature', emoji: '🐳', title: '동물과 자연', desc: '어디에 살까?', say: '동물과 자연! 동물이 사는 곳과 자라는 모습을 알아봐요.', group: 'life' },
+  { kind: 'sky', emoji: '🌙', title: '해와 달과 별', desc: '달 모양·우주', say: '해와 달과 별! 하늘과 우주에 대해 알아봐요.', group: 'life' },
+  { kind: 'fishing', emoji: '🎣', title: '숫자 낚시', desc: '더해서 10 만들기', say: '숫자 낚시! 물고기를 낚아서 수를 꼭 맞게 만들어요.', group: 'play' },
   { kind: 'tictac', emoji: '⭕', title: '삼목 놀이', desc: '셋을 먼저 이어요', say: '삼목 놀이! 부엉이와 번갈아 놓아서 세 개를 먼저 이으면 이겨요.', group: 'play' },
   { kind: 'logic', emoji: '🧐', title: '누구일까?', desc: '단서 두 개로 찾기', say: '누구일까? 단서 두 개를 잘 듣고 맞는 친구를 찾아요.', group: 'play' },
   { kind: 'colormix', emoji: '🎨', title: '색 섞기', desc: '빨강 + 노랑 = ?', say: '색 섞기! 물감 두 가지를 섞으면 무슨 색이 될까요?', group: 'play' },
@@ -403,6 +410,7 @@ export function makeThinkRound(kind: ThinkKind, count: number): ChoiceQuestion[]
   if (kind in SEVEN_MAKERS) return makeSevenRound(kind as SevenKind, count)
   if (kind in EIGHT_MAKERS) return makeEightRound(kind as EightKind, count)
   if (kind in NINE_MAKERS) return makeNineRound(kind as NineKind, count)
+  if (kind in TEN_MAKERS) return makeTenRound(kind as TenKind, count)
   if (kind === 'share') return shareRound(count)
   if (kind === 'measure') return measureRound(count)
   if (kind === 'tens') return tensRound(count)

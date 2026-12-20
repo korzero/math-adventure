@@ -1,6 +1,6 @@
 // 보기 고르기 놀이의 그림들: 100판, 짝짓기, 평면 모양, 식, 묶음, 길이 재기, 이야기, 문장 부호, 나누기, 들이, 지도
 import type { CSSProperties } from 'react'
-import type { ChoiceQuestion, CupItem, FracPic, ShapeId } from '../game/choice'
+import type { ChoiceQuestion, CupItem, FracPic, ScaleView, ShapeId } from '../game/choice'
 import { SHAPE_ART } from '../think/shapeArt'
 
 type Show = ChoiceQuestion['show']
@@ -388,6 +388,68 @@ export function Town({ cols, cells, me, goal, path, solved }: NonNullable<Show['
           </span>
         )
       })}
+    </div>
+  )
+}
+
+/** 양팔 저울: 내려간 쪽이 더 무거워요 (저울 여러 개를 나란히) */
+export function Scales({ scales }: { scales: ScaleView[] }) {
+  return (
+    <div className="scales">
+      {scales.map((sc, i) => (
+        <ScaleOne key={i} {...sc} />
+      ))}
+    </div>
+  )
+}
+
+function ScaleOne({ left, right, tilt }: ScaleView) {
+  const a = (tilt * 11 * Math.PI) / 180
+  const half = 76
+  const [cx, cy] = [100, 40]
+  const ends: [number, number][] = [
+    [cx - half * Math.cos(a), cy - half * Math.sin(a)],
+    [cx + half * Math.cos(a), cy + half * Math.sin(a)],
+  ]
+  const pan = ([ex, ey]: [number, number], items: string[], k: number) => {
+    const py = ey + 44
+    const f = items.length <= 2 ? 26 : items.length <= 3 ? 20 : 14
+    const w = f * 1.05
+    return (
+      <g key={k}>
+        <line x1={ex} y1={ey} x2={ex - 26} y2={py} stroke="#8d6e63" strokeWidth={1.5} />
+        <line x1={ex} y1={ey} x2={ex + 26} y2={py} stroke="#8d6e63" strokeWidth={1.5} />
+        {items.map((e, i) => (
+          <text key={i} x={ex + (i - (items.length - 1) / 2) * w} y={py - 3} fontSize={f} textAnchor="middle">
+            {e}
+          </text>
+        ))}
+        <path d={`M ${ex - 32} ${py} Q ${ex} ${py + 18} ${ex + 32} ${py} Z`} fill="#ffcc80" stroke="#e65100" strokeWidth={2} strokeLinejoin="round" />
+      </g>
+    )
+  }
+  const desc = tilt === 0 ? '저울이 똑바로 섰어요' : `${tilt < 0 ? '왼쪽' : '오른쪽'}이 내려갔어요`
+  return (
+    <svg className="scale-pic" viewBox="0 0 200 150" role="img" aria-label={`양팔 저울: ${desc}`}>
+      <polygon points="100,40 82,138 118,138" fill="#90a4ae" stroke="#546e7a" strokeWidth={2} strokeLinejoin="round" />
+      <rect x={70} y={136} width={60} height={8} rx={4} fill="#78909c" />
+      <line x1={ends[0][0]} y1={ends[0][1]} x2={ends[1][0]} y2={ends[1][1]} stroke="#6d4c41" strokeWidth={6} strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r={6} fill="#ffca28" stroke="#6d4c41" strokeWidth={2} />
+      {pan(ends[0], left, 0)}
+      {pan(ends[1], right, 1)}
+    </svg>
+  )
+}
+
+/** 어림하기: 상자 안에 흩어 놓은 것 */
+export function Scatter({ emoji, spots }: NonNullable<Show['scatter']>) {
+  return (
+    <div className="scatter" role="img" aria-label={`${emoji} 여러 개`}>
+      {spots.map(([x, y], i) => (
+        <span key={i} style={{ left: `${x}%`, top: `${y}%` }}>
+          {emoji}
+        </span>
+      ))}
     </div>
   )
 }

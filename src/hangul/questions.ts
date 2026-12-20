@@ -1,6 +1,6 @@
 import { eulReul, hasBatchim, iGa as iGaW } from '../game/korean'
 import { riddleRound } from './fun'
-import { makeAbcRound, type AbcKind } from './abc'
+import { ABC_KINDS, makeAbcRound, type AbcKind } from './abc'
 import { pick, shuffle } from '../game/questions'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
@@ -36,6 +36,7 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'vowel', emoji: '🅰️', title: '모음 듣고 찾기', desc: '아 → ㅏ', say: '모음 듣고 찾기! 소리를 듣고 모음을 찾아요.', easy: true },
   { kind: 'syllable', emoji: '🎵', title: '글자 듣고 찾기', desc: '나 → 나', say: '글자 듣고 찾기! 소리를 듣고 글자를 찾아요.', easy: true },
   { kind: 'abc', emoji: '🔤', title: '가나다 순서', desc: 'ㄱ ㄴ ? ㄹ', say: '가나다 순서! 자음, 모음, 글자의 차례를 알아봐요.', easy: true },
+  { kind: 'clap', emoji: '👏', title: '몇 글자일까?', desc: '박수 치며 사·과', say: '몇 글자일까? 박수를 치며 낱말을 말하고, 몇 글자인지 세어 봐요.', easy: true },
   { kind: 'write', emoji: '✍️', title: '한글 따라 쓰기', desc: 'ㄱ·ㅏ·가 쓰기', say: '한글 따라 쓰기! 손가락으로 글자를 따라 써요.', easy: true },
   { kind: 'first', emoji: '🔍', title: '첫 글자 찾기', desc: '그림의 첫 글자는?', say: '첫 글자 찾기! 그림 이름이 어떤 글자로 시작하는지 골라요.' },
   { kind: 'sound', emoji: '👄', title: '첫소리 찾기', desc: 'ㄱ으로 시작하는 것', say: '첫소리 찾기! 자음으로 시작하는 그림을 찾아요.' },
@@ -66,6 +67,7 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'abcsound', emoji: '🍎', title: '첫 글자 ABC', desc: 'Apple → A', say: '첫 글자 에이 비 씨! 영어 낱말의 첫 글자를 찾아요.', abc: true },
   { kind: 'abclisten', emoji: '👂', title: '듣고 찾기 ABC', desc: '듣고 글자 고르기', say: '듣고 찾기! 영어 소리를 듣고 알파벳을 찾아요.', abc: true },
   { kind: 'abcorder', emoji: '🎵', title: '알파벳 순서', desc: 'A B ? D', say: '알파벳 순서! 빈칸에 들어갈 글자를 찾아요.', abc: true },
+  { kind: 'abcword', emoji: '🗣️', title: '영어 낱말', desc: 'dog → 🐶', say: '영어 낱말! 영어를 잘 듣고 알맞은 그림을 찾아요.', abc: true },
   { kind: 'abcwrite', emoji: '✏️', title: 'ABC 따라 쓰기', desc: 'A a 따라 쓰기', say: '에이 비 씨 따라 쓰기! 손가락으로 알파벳을 써요.', abc: true },
 ]
 
@@ -393,7 +395,7 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
   if (kind === 'liaison' || kind === 'punct' || kind === 'manners' || kind === 'listenstory') return makeExtraHangulRound(kind, count)
   if (kind === 'riddle') return riddleRound(count)
-  if (kind.startsWith('abc')) return makeAbcRound(kind as AbcKind, count)
+  if ((ABC_KINDS as string[]).includes(kind)) return makeAbcRound(kind as AbcKind, count)
   if (kind in PLUS_HANGUL_MAKERS) return makePlusHangulRound(kind as PlusHangulKind, count)
   if (kind === 'double') {
     // 쌍자음 다섯 개를 먼저, 나머지는 예사·거센소리로

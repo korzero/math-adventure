@@ -7,11 +7,11 @@ import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
 import { speak, speakEn, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
-import { BlockStack, Cups, DiceFaces, Equations, FracPicture, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, SentenceMark, ShapeIcon, ShapePicture, Town } from './ChoiceViews'
+import { BlockStack, Cups, DiceFaces, Equations, FracPicture, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, Scales, Scatter, SentenceMark, ShapeIcon, ShapePicture, Town } from './ChoiceViews'
 
 /** 그림 옆에 문장을 보여 주는 놀이 (그림은 작게, 글은 문장 크기로) */
-const SMALL_EMOJI = new Set(['feel', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather'])
-const SENTENCE = new Set(['feel', 'manners', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather'])
+const SMALL_EMOJI = new Set(['feel', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather', 'recycle', 'food', 'sky'])
+const SENTENCE = new Set(['feel', 'manners', 'safety', 'riddle', 'science', 'jobs', 'korea', 'logic', 'honor', 'weather', 'recycle', 'food', 'sky'])
 
 interface Props {
   /** 한 판의 문제를 만드는 함수 (처음 한 번만 부릅니다) */
@@ -145,6 +145,8 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
         {s.frac && <FracPicture {...s.frac} big />}
         {s.cups && <Cups {...s.cups} answer={q.answer} solved={solved} />}
         {s.town && <Town {...s.town} solved={solved} />}
+        {s.scales && <Scales scales={s.scales} />}
+        {s.scatter && <Scatter {...s.scatter} />}
         {s.clock && <Clock h={s.clock.h} m={s.clock.m} />}
         {s.coins && (
           <div className="coins">

@@ -176,7 +176,50 @@ function makeHonor(): ChoiceQuestion {
   }
 }
 
+// ---------- 몇 글자일까 (박수 치며 글자 수 세기) ----------
+
+/** [그림, 낱말] 글자 수는 낱말 길이 */
+const CLAP_WORDS: [string, string][] = [
+  ['🍐', '배'], ['⭐', '별'], ['⚽', '공'], ['🦀', '게'], ['🐴', '말'], ['🌸', '꽃'], ['🏠', '집'], ['🌙', '달'],
+  ['🍎', '사과'], ['🍇', '포도'], ['🥛', '우유'], ['🐰', '토끼'], ['🦆', '오리'], ['🦋', '나비'], ['🚂', '기차'], ['☂️', '우산'], ['🍓', '딸기'], ['🥔', '감자'],
+  ['🐱', '고양이'], ['🐶', '강아지'], ['✈️', '비행기'], ['🐘', '코끼리'], ['🍌', '바나나'], ['🐢', '거북이'], ['🐸', '개구리'], ['🌽', '옥수수'], ['🍔', '햄버거'], ['🌈', '무지개'], ['⛄', '눈사람'], ['🎹', '피아노'],
+  ['🌻', '해바라기'], ['🐞', '무당벌레'], ['🏍️', '오토바이'], ['🚁', '헬리콥터'], ['🦖', '티라노'], ['🍦', '아이스크림'],
+]
+const CLAP_N = ['', '한', '두', '세', '네', '다섯']
+
+function makeClap(): ChoiceQuestion {
+  if (Math.random() < 0.65) {
+    const [emoji, w] = pick(CLAP_WORDS.filter(([, x]) => x.length <= 4))
+    const n = w.length
+    const opts = shuffle([1, 2, 3, 4].filter((k) => k !== n)).slice(0, 2)
+    return {
+      kind: 'clap',
+      show: { emoji },
+      prompt: `${w}${eunNeunW(w)} 몇 글자일까요? 박수 치며 말해 봐요.`,
+      say: `${w}! 한 글자에 박수 한 번씩 치며 말해 봐요. ${w}${eunNeunW(w)} 몇 글자일까?`,
+      choices: [n, ...opts].sort((a, b) => a - b).map((k) => word(`${CLAP_N[k]} 글자`)),
+      answer: `${CLAP_N[n]} 글자`,
+      reveal: { text: [...w].join(' · '), say: `${[...w].join(', ')}! 짝짝, ${CLAP_N[n]} 글자예요.` },
+    }
+  }
+  // 글자 수가 가장 많은 것 / 가장 적은 것
+  const lens = shuffle([1, 2, 3, 4]).slice(0, 3)
+  const items = lens.map((k) => pick(CLAP_WORDS.filter(([, x]) => x.length === k)))
+  const most = Math.random() < 0.6
+  const ans = items.reduce((a, b) => (most ? (b[1].length > a[1].length ? b : a) : b[1].length < a[1].length ? b : a))
+  return {
+    kind: 'clap',
+    show: { emoji: '👏' },
+    prompt: `글자가 가장 ${most ? '많은' : '적은'} 낱말은 어느 것일까요?`,
+    say: `${items.map(([, x]) => x).join(', ')}. 박수 치며 말해 봐요. 글자가 가장 ${most ? '많은' : '적은'} 것은 어느 것일까?`,
+    choices: shuffle(items).map(([e, x]) => ({ id: e, emoji: e, name: x })),
+    answer: ans[0],
+    reveal: { emoji: ans[0], text: [...ans[1]].join(' · '), say: `${[...ans[1]].join(', ')}! ${ans[1]}${eunNeunW(ans[1])} ${CLAP_N[ans[1].length]} 글자예요.` },
+  }
+}
+
 export const PLUS_HANGUL_MAKERS = {
+  clap: makeClap,
   counter: makeCounter,
   category: makeCategory,
   abc: makeAbc,

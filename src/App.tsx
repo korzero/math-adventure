@@ -119,6 +119,7 @@ const THINK_SCREENS: Partial<Record<ThinkKind, LazyExoticComponent<ThinkScreen>>
   pipes: later(plays, 'Pipes'),
   market: later(plays, 'Market'),
   tictac: later(plays, 'TicTac'),
+  fishing: later(plays, 'Fishing'),
 }
 
 /** 꼬마 놀이방 놀이 (색칠놀이와 퀴즈는 따로) */

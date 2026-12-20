@@ -29,6 +29,13 @@ export interface CupItem {
   bands?: number
 }
 
+/** 양팔 저울 하나: 양쪽 접시에 올린 것, tilt는 내려간 쪽 (-1 왼쪽, 0 수평, 1 오른쪽) */
+export interface ScaleView {
+  left: string[]
+  right: string[]
+  tilt: -1 | 0 | 1
+}
+
 /** 동네 지도의 장소 */
 export interface TownPlace {
   emoji: string
@@ -73,6 +80,8 @@ export interface ChoiceQuestion {
     frac?: FracPic // 나눈 피자·초콜릿 (반으로 나누기)
     cups?: { items: CupItem[]; unit: string; legend?: boolean } // 그릇과 물 (들이 재기). 맞히면 정답 그릇이 빛나요
     town?: { cols: number; cells: (TownPlace | null)[]; me: number; goal: number; path: number[] } // 동네 지도: 맞히면 발자국이 길을 따라가요
+    scales?: ScaleView[] // 양팔 저울
+    scatter?: { emoji: string; spots: [number, number][] } // 흩어 놓은 것 (어림하기, 자리는 %)
   }
   prompt: string // 화면 글
   say: string // 읽어 줄 말
