@@ -128,6 +128,15 @@ python scripts/voice/synth.py units.json clips --jobs 6 --threads 1   # 마디�
 python scripts/voice/pack.py units.json clips        # 묶어서 public/voice에
 ```
 
+묶기 전에 받아쓰기(`faster-whisper`)로 확인해, 잘못 들리는 마디를 다른 소리로 바꿀 수도 있어요. `--take`를 0, 1, 2로 올리며 되풀이하고, 묶을 때 `--takes takes.json`을 붙여요.
+
+```sh
+python scripts/voice/check.py units.json clips takes.json --model 모델폴더 --take 0
+python scripts/voice/synth.py units.json clips --takes takes.json
+```
+
+소리 파일은 모두 약 133MB예요. 다시 만들면 저장소가 그만큼 커지니 필요할 때만 올려요.
+
 변수가 들어간 말은 `collect.mjs`의 '변수가 들어간 말'에 나올 수 있는 값을 적어야 만들어져요. 빠뜨려도 그 마디만 기기 목소리로 읽어요.
 
 ### 저장

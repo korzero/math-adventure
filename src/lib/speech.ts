@@ -102,7 +102,9 @@ async function clips(lines: Line[], mine: number, onEnd?: () => void) {
 
   const runs: (typeof units)[] = []
   for (const u of units) {
-    if (runs.at(-1)?.[0].clip === u.clip) runs.at(-1)!.push(u)
+    const prev = runs.at(-1)?.[0]
+    // 기기 목소리는 한국어와 영어가 따로예요
+    if (prev && prev.clip === u.clip && (u.clip || prev.lang === u.lang)) runs.at(-1)!.push(u)
     else runs.push([u])
   }
   let used = 0

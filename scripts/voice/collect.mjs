@@ -81,6 +81,7 @@ for (const f of files(SRC)) {
     if (Array.isArray(n)) return n.forEach(walk)
     if (n.type === 'ImportDeclaration' || n.type === 'TSLiteralType' || n.type === 'JSXAttribute' || n.type === 'JSXText') {
       if (n.type === 'JSXAttribute' && n.value?.type === 'JSXExpressionContainer') walk(n.value)
+      if (n.type === 'JSXAttribute' && n.name.name === 'say' && n.value?.type === 'StringLiteral') s.add(n.value.value)
       return
     }
     if (n.type === 'ObjectProperty' && n.value.type === 'StringLiteral') (p[n.key.name ?? n.key.value] ??= new Set()).add(n.value.value)
@@ -88,8 +89,8 @@ for (const f of files(SRC)) {
     if (t && /[가-힣]/.test(t)) s.add(t)
     // 변수가 들어간 말에서 변수가 없는 문장
     if (n.type === 'TemplateLiteral' && n.expressions.length) {
-      const whole = n.quasis.map((q) => q.value.cooked).join('\u0000')
-      splitKo(whole).forEach((u) => !u.text.includes('\u0000') && /[가-힣]/.test(u.text) && s.add(u.raw))
+      const whole = n.quasis.map((q) => q.value.cooked).join('\uE000').replace(/\uE000(?=\s)/g, '\uE000.').replace(/(?<=[.!?])\uE000/g, ' \uE000')
+      splitKo(whole).forEach((u) => !u.text.includes('\uE000') && /[가-힣]/.test(u.text) && s.add(u.raw))
     }
     for (const k in n) if (!['loc', 'leadingComments', 'trailingComments', 'innerComments'].includes(k)) walk(n[k])
   }
@@ -160,6 +161,7 @@ for (const l of LETTERS) {
 }
 const syllables = new Set([...WORDS.map((w) => w.word), ...DINOS.map((d) => d.name), ...floors.TOWERS.ko.stages.flatMap((s) => s.targets)].flatMap((w) => [...w]))
 for (const c of 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ') for (const v of 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ') syllables.add(compose(c, v))
+say('hangul-tower', '잘 듣고 찾아요.')
 say('hangul-tower', [...syllables].map((c) => [c, `이건 ${c}.`, `이건 ${c}${ieyo(c)}.`, `${c}${eulReul(c)} 찾아요.`]))
 for (const t of Object.values(floors.TOWERS)) {
   for (let f = 1; f <= floors.TOP; f++) {
@@ -175,7 +177,7 @@ for (const t of Object.values(floors.TOWERS)) {
 }
 say('hangul-dino', DINOS.map((d) => `${d.name}! ${d.fact}`), ['첫', ...upto(2, 8).map(nativeNum)].map((n) => `${n} 번째 글자,`))
 for (const { word: w } of WORDS) {
-  say('hangul-word', `오늘의 낱말, ${w}!`, `오늘의 낱말은 ${w}${ieyo(w)}.`, `${w}${eulReul(w)} 써 봐요.`, `${w}${eulReul(w)} 찾아요.`, ['첫', '가운데', '끝', '마지막', '첫 번째', '두 번째', '세 번째'].map((x) => `${w}의 ${x} 글자를 찾아요.`))
+  say('hangul-word', `오늘의 낱말, ${w}!`, `오늘의 낱말은 ${w}${ieyo(w)}.`, `${w}${eulReul(w)} 써 봐요.`, `${w}${eulReul(w)} 찾아요.`, ['첫', '둘째', '셋째', '넷째', '가운데', '끝', '마지막', '첫 번째', '두 번째', '세 번째'].map((x) => `${w}의 ${x} 글자를 찾아요.`))
 }
 say('hangul-word', upto(1, 120).map((n) => `낱말 상자에 ${n}개 모았어요.`))
 // 따라 쓰기, 문장 만들기, 받아쓰기, 이야기 순서는 문제 만들기를 그대로 불러요
@@ -183,7 +185,7 @@ const { hangulTraceItems, abcTraceItems } = await load('hangul/write.tsx')
 for (let i = 0; i < 400; i++) say('hangul-write', [...hangulTraceItems({}), ...abcTraceItems({})].map((x) => [x.say, x.doneSay]))
 const { arrangeRound } = await load('hangul/extra.ts')
 const { makeDictationRound, storyRound } = await load('hangul/more.ts')
-const ORD = ['첫', '두', '세', '네', '다섯']
+const ORD = ['첫', '둘째', '셋째', '넷째', '두', '세', '네', '다섯']
 for (let i = 0; i < 200; i++) {
   for (const words of arrangeRound(10)) {
     const list = Array.isArray(words) ? words : words.words
@@ -224,14 +226,14 @@ say('think-play', each(upto(1, 10), (a) => upto(1, 10).map((b) => [`${a} 더하�
 // 꼬마 놀이방
 const L = [...new Set(Object.keys(props).filter((f) => f.startsWith('little/')).flatMap((f) => of(f, 'name', 'animal')))].filter((n) => /^[가-힣 ]+$/.test(n))
 const sounds = of('little/Quiz.tsx', 'sound')
-say('little', L.map((n) => [`${n} 풍선을 눌러요!`, `${n} 풍선을 찾아볼까?`, `${n}${eulReul(n)} 찾아요!`, `${n}${eulReul(n)} 찾아볼까?`, `이건 ${n}${ieyo(n)}.`, `그건 ${n}${iGa(n)} 아니에요.`, `${n}${iGa(n)} 혼자 달라요!`, `${n}${eunNeunW(n)} 두 번 나와요.`, `${n}${eunNeunW(n)} 무엇을 좋아할까?`, `${n}${iGa(n)} 몇 개일까?`, `${n} 퍼즐!`, `짠! ${n} 완성!`, `우와! ${n}${iGa(n)} 나왔어요!`, `${n} 색칠하기`, ['큰', '작은'].map((w) => [`${w} ${n}${eulReul(n)} 눌러요!`, `${w} ${n}${eulReul(n)} 찾아요.`]), upto(2, 6).map((k) => `${n}${eulReul(n)} ${countWord(k)} 찾아요!`)]))
-say('little', sounds.map((s) => `${s}! 누구 소리일까? ${s}! 무슨 소리일까?`), of('little/Quiz.tsx', 'food').map((f) => `${f}! 냠냠, 맛있어요!`), ['더 많은', '더 적은', '많은', '적은'].map((w) => [`${w} 쪽을 눌러요!`, `${w} 쪽이에요!`, `${w} 쪽은 어디일까?`]), upto(1, 10).map((n) => [`${nativeNum(n)} 개!`, `이건 ${nativeNum(n)} 개예요.`, `${n}개 더 모으면 트로피를 받아요.`]), upto(5, 20).map((n) => [`1부터 ${n}까지 차례로 점을 눌러요.`, `${n}번 점을 찾아요.`]), upto(1, 5).map((n) => `${n}번 점을 찾아요.`))
+say('little', L.map((n) => [`${n} 풍선을 눌러요!`, `${n} 풍선을 찾아볼까?`, `${n}${eulReul(n)} 찾아요!`, `${n}${eulReul(n)} 찾아볼까?`, `이건 ${n}${ieyo(n)}.`, `${n}${ieyo(n)}!`, ['가장 큰', '가장 작은'].map((w) => [`${w} ${n}${eulReul(n)} 눌러요!`, `${w} ${n}${eulReul(n)} 찾아요.`, `${w} ${n}${ieyo(n)}!`]), `그건 ${n}${iGa(n)} 아니에요.`, `${n}${iGa(n)} 혼자 달라요!`, `${n}${eunNeunW(n)} 두 번 나와요.`, `${n}${eunNeunW(n)} 무엇을 좋아할까?`, `${n}${iGa(n)} 몇 개일까?`, `${n} 퍼즐!`, `짠! ${n} 완성!`, `우와! ${n}${iGa(n)} 나왔어요!`, `${n} 색칠하기`, ['큰', '작은'].map((w) => [`${w} ${n}${eulReul(n)} 눌러요!`, `${w} ${n}${eulReul(n)} 찾아요.`]), upto(2, 6).map((k) => `${n}${eulReul(n)} ${countWord(k)} 찾아요!`)]))
+say('little', sounds.map((s) => `${s}! 누구 소리일까? ${s}! 무슨 소리일까?`), of('little/Quiz.tsx', 'food').map((f) => `${f}! 냠냠, 맛있어요!`), ['더 많은', '더 적은', '많은', '적은'].map((w) => [`${w} 쪽을 눌러요!`, `${w} 쪽이에요!`, `${w} 쪽은 어디일까?`]), upto(1, 10).map((n) => [`${nativeNum(n)} 개!`, `이건 ${nativeNum(n)} 개예요.`, `${n}개 더 모으면 트로피를 받아요.`]), upto(3, 20).map((n) => [`1부터 ${n}까지 차례로 점을 눌러요.`, `${n}번 점을 찾아요.`]), upto(1, 5).map((n) => `${n}번 점을 찾아요.`))
 say('little', of('little/Maze.tsx', 'say').map((s) => `${s}.`), of('little/Piano.tsx', 'title').map((s) => [`${s}!`, `${s}${eulReul(s)} 다 쳤어요!`]))
 
 // 우리 집
-const seeds = of('house/Garden.tsx', 'name')
+const seeds = of('house/data.ts', 'name')
 say('house', seeds.map((n) => [`와! ${n} 열매가 열렸어요!`, `와! ${n}${iGa(n)} 활짝 피었어요!`, `${n} 씨앗을 흙에 쏙 심었어요!`, ['꽃', '열매', '나무'].map((w) => `${n} ${w}${eulReul(w)} 꽃밭에 옮겨 심었어요.`)]))
-say('house', of('house/Chores.tsx', 'text').map((t) => [`${t}!`, `${t} 잘했어요!`]), of('house/Timer.tsx', 'title').map((t) => `${t} 시작!`), [...strings['house/Letter.tsx']].filter((n) => n.length < 8).map((n) => [`${n}에게!`, `${n}께!`]), [...books.title].map((t) => `${t}.`))
+say('house', of('house/data.ts', 'text', 'name').map((t) => [`${t}!`, `${t} 잘했어요!`]), of('house/data.ts', 'title').map((t) => `${t} 시작!`), [...strings['house/Letter.tsx']].filter((n) => n.length < 8).map((n) => [`${n}에게!`, `${n}께!`]), [...books.title].map((t) => `${t}.`))
 
 // ---------- 내보내기 ----------
 /** 여러 놀이에 두루 나오는 마디는 common으로 */
