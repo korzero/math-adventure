@@ -1,4 +1,4 @@
-import { LEARNING_PATH, levelById } from './data'
+import { LEARNING_PATH, levelById, levelSay } from './data'
 import { answerOf, factKey, factText, type Fact } from './questions'
 import { dateKey, shiftDate, type Attempt } from '../lib/storage'
 
@@ -137,7 +137,9 @@ export function recommendedLevel(log: Attempt[]): number | null {
   return LEARNING_PATH.find((id) => !done.has(id)) ?? null
 }
 
-export function levelName(id: number): string {
+/** speech: 소리 내어 읽을 이름 */
+export function levelName(id: number, speech = false): string {
   const l = levelById(id)
-  return l ? `${l.label} ${l.sub}` : ''
+  if (!l) return ''
+  return speech ? levelSay(l.label, l.sub) : `${l.label} ${l.sub}`
 }

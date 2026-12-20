@@ -19,6 +19,8 @@ export interface DailyInfo {
 export interface MasteryInfo {
   name: string // 방금 완성한 단계
   next: string | null // 다음 추천 단계
+  say: string // 읽을 이름 (기호를 뺀 것)
+  nextSay: string | null
   tryNumbers: boolean // 숫자만 모드를 권할지
 }
 
@@ -58,7 +60,7 @@ export function Result(p: Props) {
         ? ` 오늘 목표까지 ${nativeNum(left)} 판 남았어요.`
         : ''
     const masteryMsg = mastery
-      ? ` 와, ${mastery.name} 단계를 완성했어요!${mastery.next ? ` 다음은 ${mastery.next}에 도전해 볼까?` : ''}${mastery.tryNumbers ? ' 숫자만 보고 풀기도 해 봐!' : ''}`
+      ? ` 와, ${mastery.say} 단계를 완성했어요!${mastery.nextSay ? ` 다음은 ${mastery.nextSay}에 도전해 볼까?` : ''}${mastery.tryNumbers ? ' 숫자만 보고 풀기도 해 봐!' : ''}`
       : ''
     const restMsg = timeUp ? ' 오늘은 여기까지! 내일 또 만나요.' : ''
     const t = setTimeout(() => speak(`참 잘했어요! ${starMsg}${stickerMsg}${goalMsg}${masteryMsg}${restMsg}`), 300)

@@ -2,6 +2,7 @@
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import { hasBatchim } from '../game/korean'
 import { pick, shuffle } from '../game/questions'
+import { EN_THEMES, type EnTheme, type EnWord } from './enwords'
 
 export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -30,9 +31,9 @@ const LOOKALIKE: Record<string, string[]> = {
   i: ['l', 'j'], l: ['i', 'j'], j: ['i', 'g'], g: ['q', 'j'], h: ['n', 'b'], v: ['u', 'w'], w: ['m', 'v'], f: ['t', 'l'], t: ['f', 'l'],
 }
 
-export type AbcKind = 'abccase' | 'abcsound' | 'abclisten' | 'abcorder' | 'abcword'
+export type AbcKind = 'abccase' | 'abcsound' | 'abclisten' | 'abcorder' | 'abcword' | 'abcstart'
 /** 알파벳·영어 놀이 (가나다 순서 'abc'와 헷갈리지 않게 목록으로 가려요) */
-export const ABC_KINDS: AbcKind[] = ['abccase', 'abcsound', 'abclisten', 'abcorder', 'abcword']
+export const ABC_KINDS: AbcKind[] = ['abccase', 'abcsound', 'abclisten', 'abcorder', 'abcword', 'abcstart']
 
 const letterChoice = (l: string): Choice => ({ id: l, text: l, name: koName(l) })
 
@@ -76,7 +77,7 @@ function makeSound(l: string): ChoiceQuestion {
   }
 }
 
-function makeListen(l: string): ChoiceQuestion {
+export function listenQuestion(l: string): ChoiceQuestion {
   return {
     kind: 'abclisten',
     show: { emoji: '👂' },
@@ -87,6 +88,23 @@ function makeListen(l: string): ChoiceQuestion {
     answer: l,
     reveal: { text: l, say: `${koName(l)}${ieyo(koName(l))}!` },
     revealEn: l,
+  }
+}
+
+/** 글자를 보고 그 글자로 시작하는 그림 찾기 (X로 시작하는 쉬운 낱말은 없어서 빼요) */
+function makeStart(l: string): ChoiceQuestion {
+  const [en, emoji, ko] = ABC_WORDS[l]
+  const wrong = shuffle(LETTERS.filter((x) => x !== l && x !== 'X')).slice(0, 2)
+  return {
+    kind: 'abcstart',
+    show: { text: `${l} ${l.toLowerCase()}` },
+    prompt: '이 글자로 시작하는 그림은?',
+    say: '이 글자로 시작하는 그림을 찾아요.',
+    sayEn: `${l}.`,
+    choices: shuffle([l, ...wrong]).map((x) => ({ id: x, emoji: ABC_WORDS[x][1], name: `${ABC_WORDS[x][2]}, ${ABC_WORDS[x][0]}` })),
+    answer: l,
+    reveal: { emoji, text: `${l} - ${en}`, say: `${ko}!` },
+    revealEn: `${l}. ${en}.`,
   }
 }
 
@@ -110,22 +128,12 @@ function makeOrder(): ChoiceQuestion {
 
 // ---------- 영어 낱말: 듣고 그림 찾기 ----------
 
-/** 묶음마다 [영어, 그림, 한국어] (한 문제의 보기는 같은 묶음에서) */
-const EN_WORDS: [string, string, string][][] = [
-  [['red', '🔴', '빨간색'], ['blue', '🔵', '파란색'], ['yellow', '🟡', '노란색'], ['green', '🟢', '초록색'], ['black', '⚫', '검은색'], ['white', '⚪', '하얀색'], ['purple', '🟣', '보라색'], ['brown', '🟤', '갈색']],
-  [['dog', '🐶', '강아지'], ['cat', '🐱', '고양이'], ['rabbit', '🐰', '토끼'], ['bear', '🐻', '곰'], ['elephant', '🐘', '코끼리'], ['lion', '🦁', '사자'], ['monkey', '🐵', '원숭이'], ['pig', '🐷', '돼지'], ['cow', '🐮', '소'], ['frog', '🐸', '개구리'], ['duck', '🦆', '오리'], ['bird', '🐦', '새']],
-  [['apple', '🍎', '사과'], ['banana', '🍌', '바나나'], ['strawberry', '🍓', '딸기'], ['grapes', '🍇', '포도'], ['watermelon', '🍉', '수박'], ['peach', '🍑', '복숭아'], ['carrot', '🥕', '당근'], ['bread', '🍞', '빵'], ['milk', '🥛', '우유'], ['egg', '🥚', '달걀']],
-  [['eye', '👁️', '눈'], ['nose', '👃', '코'], ['ear', '👂', '귀'], ['mouth', '👄', '입'], ['hand', '✋', '손'], ['foot', '🦶', '발']],
-  [['car', '🚗', '자동차'], ['bus', '🚌', '버스'], ['train', '🚂', '기차'], ['airplane', '✈️', '비행기'], ['ship', '🚢', '배'], ['bike', '🚲', '자전거']],
-  [['one', '1', '하나'], ['two', '2', '둘'], ['three', '3', '셋'], ['four', '4', '넷'], ['five', '5', '다섯'], ['six', '6', '여섯'], ['seven', '7', '일곱'], ['eight', '8', '여덟'], ['nine', '9', '아홉'], ['ten', '10', '열']],
-]
-
-function makeEnWord(): ChoiceQuestion {
-  const group = pick(EN_WORDS)
-  const [ans, ...others] = shuffle(group).slice(0, 3)
+/** 낱말 하나를 듣고 찾는 문제. 다른 보기는 같은 묶음에서 */
+export function wordQuestion(theme: EnTheme, ans: EnWord): ChoiceQuestion {
   const [en, mark, ko] = ans
-  const isNum = /^\d+$/.test(mark)
-  const opt = ([, m, k]: [string, string, string]) => (isNum ? { id: m, text: m, name: k } : { id: m, emoji: m, name: k })
+  const isNum = theme.id === 'number'
+  const others = shuffle(theme.words.filter((w) => w !== ans)).slice(0, 2)
+  const opt = ([, m, k]: EnWord): Choice => (isNum ? { id: m, text: m, name: k } : { id: m, emoji: m, name: k })
   return {
     kind: 'abcword',
     show: { emoji: '🎧' },
@@ -139,6 +147,10 @@ function makeEnWord(): ChoiceQuestion {
   }
 }
 
+function makeEnWord(): ChoiceQuestion {
+  const theme = pick(EN_THEMES)
+  return wordQuestion(theme, pick(theme.words))
+}
 
 export function makeAbcRound(kind: AbcKind, count: number): ChoiceQuestion[] {
   if (kind === 'abcorder') return Array.from({ length: count }, makeOrder)
@@ -151,7 +163,7 @@ export function makeAbcRound(kind: AbcKind, count: number): ChoiceQuestion[] {
     }
     return out
   }
-  const letters = shuffle(LETTERS).slice(0, count)
-  const make = kind === 'abccase' ? makeCase : kind === 'abcsound' ? makeSound : makeListen
+  const letters = shuffle(kind === 'abcstart' ? LETTERS.filter((l) => l !== 'X') : LETTERS).slice(0, count)
+  const make = kind === 'abccase' ? makeCase : kind === 'abcsound' ? makeSound : kind === 'abcstart' ? makeStart : listenQuestion
   return letters.map(make)
 }

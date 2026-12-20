@@ -3,8 +3,9 @@
 export type Opt = { text: string; emoji?: string }
 export interface Book {
   title: string
+  ko?: string // 영어 그림책: 제목의 한국어 뜻 (있으면 영어로 읽어요)
   cover: string
-  pages: { pic: string; text: string }[]
+  pages: { pic: string; text: string; ko?: string }[]
   qs: { ask: string; answer: Opt; wrong: [Opt, Opt] }[]
 }
 

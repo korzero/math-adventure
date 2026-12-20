@@ -153,6 +153,7 @@ button {
 }
 
 /* ---------- 세계 고르기 ---------- */
+/* 세계 고르기: 세계 넷과 놀이터 */
 .world-cards {
   flex: 1;
   width: 100%;
@@ -199,6 +200,10 @@ button {
 .world-dino,
 .world-bg-dino {
   background: linear-gradient(180deg, #ffecc7 0%, #ffb27a 100%);
+}
+.world-body,
+.world-bg-body {
+  background: linear-gradient(180deg, #ffe3ea 0%, #ff9fb5 100%);
 }
 .world-car,
 .world-bg-car {
@@ -3281,3 +3286,182 @@ button {
 .fs-weed { position: absolute; bottom: -6px; font-size: clamp(50px, 9vmin, 90px); pointer-events: none; }
 .fs-weed.w1 { left: 3%; }
 .fs-weed.w2 { right: 4%; }
+
+/* ===================== 영어: 그림 카드·영어 그림책 ===================== */
+.hk-abcboard, .hk-abcfind, .hk-abctrain, .hk-abcstart { background: #eaf3ff !important; }
+.hk-abcword, .hk-encard, .hk-enphrase, .hk-entalk, .hk-enfill, .hk-enread, .hk-enbook { background: #e9f8ee !important; }
+.bk-ko { margin: 0; font-size: clamp(22px, 3.6vmin, 34px); opacity: 0.7; text-align: center; }
+.en-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1em;
+  width: min(72vmin, 620px); padding: clamp(16px, 3vmin, 32px); background: #fff; border-radius: 40px; box-shadow: var(--shadow); animation: pop-in 0.3s;
+}
+.en-card:active { transform: scale(0.97); }
+.en-pic { font-size: min(28vmin, 30vh, 260px); line-height: 1.15; font-weight: 900; }
+.en-card b { font-size: clamp(48px, 10vmin, 96px); line-height: 1.15; }
+.en-card small { font-size: clamp(24px, 4.2vmin, 40px); opacity: 0.7; }
+.en-hear { position: absolute; top: 18px; right: 24px; font-size: clamp(28px, 5vmin, 46px); }
+
+/* ===================== 알파벳: 판·글자 찾기·기차 ===================== */
+.abc-board { flex: 1; min-height: 0; width: 100%; max-width: 1140px; display: flex; gap: 20px; align-items: center; justify-content: center; padding-bottom: 12px; }
+.abc-big {
+  flex: 0 0 34%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1em;
+  padding: clamp(14px, 2.4vmin, 26px) 10px; background: #fff; border-radius: 36px; box-shadow: var(--shadow); animation: pop-in 0.25s;
+}
+.abc-big b { font-size: clamp(72px, 15vmin, 140px); line-height: 1.1; color: #3b6fd4; }
+.abc-pic { font-size: clamp(64px, 14vmin, 130px); line-height: 1.15; }
+.abc-en { font-size: clamp(30px, 5.4vmin, 50px); font-weight: 800; white-space: nowrap; }
+.abc-big small { font-size: clamp(20px, 3.2vmin, 30px); opacity: 0.7; }
+.abc-side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; }
+.abc-keys { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(6px, 1.2vmin, 12px); }
+.abc-key { min-height: clamp(60px, 10vmin, 92px); background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-size: clamp(30px, 5.6vmin, 52px); font-weight: 900; }
+.abc-key.seen { background: #fff1b8; }
+.abc-key.now { background: #3b6fd4; color: #fff; }
+.abc-side .next-btn:disabled { opacity: 0.55; animation: none; }
+.abc-tiles { flex: 1; min-height: 0; width: 100%; max-width: 980px; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 1.8vmin, 18px); padding-bottom: 14px; }
+.abc-tile { background: #fff; border-radius: 28px; box-shadow: var(--shadow); font-size: clamp(52px, 11vmin, 104px); font-weight: 900; line-height: 1; min-height: 80px; }
+.abc-tile:active { transform: scale(0.95); }
+.abc-tile.hit { background: var(--good); color: #fff; }
+.abc-tile.gone { visibility: hidden; }
+.abc-tile.shake { animation: shake 0.45s; }
+.abc-train { display: flex; align-items: flex-end; gap: 6px; margin: 4px 0 14px; transition: transform 2.4s ease-in 3.6s; }
+.abc-train.go { transform: translateX(-130vw); }
+.abc-loco { font-size: clamp(60px, 11vmin, 104px); line-height: 1; }
+.abc-car {
+  width: clamp(54px, 10vmin, 96px); height: clamp(54px, 10vmin, 96px); display: flex; align-items: center; justify-content: center;
+  background: #dbe7fb; border-radius: 16px; border-bottom: 8px solid #7d95bd; font-size: clamp(32px, 6.4vmin, 60px); font-weight: 900;
+}
+.abc-car.on { background: #ffd36e; }
+.abc-car.next { outline: 4px dashed #3b6fd4; outline-offset: -4px; }
+@media (orientation: portrait) {
+  .abc-board { flex-direction: column; }
+  .abc-big { flex: none; width: 62%; }
+  .abc-side { flex: none; width: 100%; }
+  .abc-tiles { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ===================== 백혈구 대작전 ===================== */
+.pic { width: 1.1em; height: 1.1em; vertical-align: -0.18em; overflow: visible; }
+.leave-faint .item-emoji { animation-name: leave-faint; }
+@keyframes leave-faint {
+  0% { transform: none; opacity: 1; }
+  35% { transform: translateY(-14%) rotate(-12deg); }
+  100% { transform: translateY(16%) rotate(90deg) scale(0.85); opacity: 0.55; }
+}
+
+/* ===================== 공룡 한글 ===================== */
+.hk-dino, .hk-dinoblank, .hk-dinoread { background: #ffe9cf !important; }
+.dn-photo { position: relative; flex: 1 1 0; min-height: 0; max-width: 100%; display: flex; justify-content: center; animation: pop-in 0.4s; }
+.dn-photo { align-items: center; width: 100%; container-type: size; }
+.dn-photo img { width: min(100cqw, 160cqh); aspect-ratio: 8 / 5; object-fit: cover; border-radius: 28px; }
+.dn-photo .round-btn { position: absolute; right: calc(50cqw - min(50cqw, 80cqh) + 12px); bottom: calc(50cqh - min(50cqh, 31.25cqw) + 12px); }
+.dn-name { display: flex; justify-content: center; gap: clamp(5px, 1vmin, 10px); margin: 12px 0 10px; width: 100%; }
+.dn-char, .dn-slot, .dn-tile {
+  display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-weight: 900; line-height: 1;
+  width: min(11vw, 108px); height: min(11vw, 13vh, 108px); font-size: min(8vw, 9.4vh, 76px);
+}
+.dn-char.heard { background: #fff1b8; }
+.dn-char.now { background: var(--primary); color: #fff; animation: boing 0.35s; }
+.dn-slot { background: rgba(255, 255, 255, 0.55); box-shadow: none; border: 4px dashed #d8b68a; }
+.dn-slot.on { background: #fff; border: 4px solid var(--good); }
+.dn-slot.next { border-color: var(--primary); }
+.dn-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 900px; padding-bottom: 14px; }
+.dn-tile { background: #ffe3bd; }
+.dn-tile.gone { visibility: hidden; }
+.dn-tile.shake { animation: shake 0.45s; }
+.dn-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 28px; padding-bottom: 14px; }
+.dn-foot .next-btn:disabled { opacity: 0.55; animation: none; }
+.dn-jamo { margin: 0; min-width: 7em; text-align: center; font-size: clamp(30px, 5.4vmin, 50px); font-weight: 800; white-space: nowrap; }
+.dn-jamo b { color: var(--primary); }
+.h-photo { max-width: min(86vw, 640px); max-height: 34vh; object-fit: contain; border-radius: 26px; box-shadow: var(--shadow); animation: pop-in 0.4s; }
+.h-choice.photo { width: min(29vw, 340px); height: min(24vw, 250px); padding: 6px; overflow: hidden; }
+.h-choice.photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+.h-word.dino-word { font-size: clamp(40px, min(9vw, 11vmin), 92px); white-space: nowrap; }
+
+/* ===================== 한글 탑 ===================== */
+.hk-tower, .hk-entower { background: linear-gradient(180deg, #d9e8ff, #ffe6f3) !important; }
+.tw-gate { flex: 1; width: 100%; max-width: 1100px; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 4px 6px 20px; }
+.tw-go { align-self: center; flex: none; }
+.tw-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.tw-stages button { min-height: 72px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: clamp(16px, 2.5vmin, 22px); }
+.tw-stages button:disabled { opacity: 0.45; }
+.tw-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.tc {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 10px 8px; min-height: 150px;
+  background: #fff; border: 5px solid #ffc27a; border-radius: 22px; box-shadow: var(--shadow); color: var(--ink); font-size: clamp(15px, 2.4vmin, 21px);
+}
+.tc-cell { border-color: #8fb2ea; background: #f1f6ff; }
+.tc-germ { border-color: #b7dd92; background: #f5fbef; }
+.tc-virus { border-color: #cfa9f0; background: #f9f2ff; }
+.tc em { font-style: normal; font-weight: 800; color: #3b6fd4; }
+.tc.gold { border-color: #f5b800; background: linear-gradient(160deg, #fff6cf, #ffe07a); }
+.tc.locked { border: 4px dashed #cfc6de; background: rgba(255, 255, 255, 0.5); box-shadow: none; opacity: 0.7; }
+.tc.locked span { font-size: 44px; font-weight: 900; }
+.tc-img { width: 100%; height: clamp(84px, 13vmin, 120px); object-fit: cover; border-radius: 14px; }
+.tc b { text-align: center; line-height: 1.2; }
+.tc.big { width: min(82vw, 500px); gap: 12px; padding: 22px; border-width: 10px; border-radius: 40px; font-size: clamp(22px, 3.6vmin, 30px); animation: tw-card 0.7s; }
+.tc.big .tc-img { height: min(40vh, 310px); }
+.tc.big b { font-size: clamp(32px, 5.6vmin, 50px); }
+@keyframes tw-card { 0% { transform: scale(0.2) rotateY(180deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.tw-over { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: rgba(50, 35, 80, 0.6); }
+.tw-btns { display: flex; gap: 16px; align-items: center; }
+.tw-hearts { font-size: clamp(28px, 5vmin, 42px); display: flex; gap: 6px; }
+.tw-main { flex: 1; min-height: 0; width: 100%; max-width: 1140px; display: flex; gap: clamp(14px, 3vmin, 34px); padding-bottom: 14px; }
+.tw-tower { flex: 0 0 clamp(120px, 17vw, 190px); display: flex; flex-direction: column; justify-content: flex-end; }
+.tw-floor {
+  flex: 0 1 112px; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: clamp(26px, 5vmin, 44px);
+  background: #e9dcc9; border: 4px solid #b99b76; border-bottom-width: 8px; color: #7a6145;
+}
+.tw-floor b { margin-left: auto; font-size: clamp(20px, 3.4vmin, 30px); }
+.tw-floor.now { background: #ffe694; border-color: #ff9f43; color: #a2540a; }
+.tw-floor.done { background: #cfeec5; border-color: #8cbf7c; color: #47733a; }
+.tw-me { animation: hop 1.2s ease-in-out infinite; display: inline-block; }
+.tw-play { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px; }
+.tw-title { margin: 0; padding: 4px 22px; background: rgba(255, 255, 255, 0.85); border-radius: 999px; font-size: clamp(20px, 3.4vmin, 30px); }
+.tw-battle { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vmin, 36px); }
+.tw-enemy { flex: none; width: clamp(130px, 24vmin, 210px); display: flex; flex-direction: column; align-items: center; gap: 4px; animation: pop-in 0.4s; }
+.tw-enemy .tc-img { height: clamp(110px, 21vmin, 190px); object-fit: contain; animation: hop 1.4s ease-in-out infinite; }
+.tw-enemy small { padding: 2px 14px; background: rgba(255, 255, 255, 0.85); border-radius: 999px; font-size: clamp(18px, 2.8vmin, 25px); white-space: nowrap; }
+.tw-enemy.hurt .tc-img { animation: shake 0.45s; filter: brightness(1.35); }
+.tw-enemy.beaten .tc-img { animation: leave-up 1s forwards ease-in; }
+.tw-target { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tw-target > span { min-width: 1.5em; padding: 0.1em 0.3em; text-align: center; background: #fff; border-radius: 36px; box-shadow: var(--shadow); font-size: min(25vmin, 210px); font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.tw-target > span.word { font-size: min(13vmin, 120px); }
+.tw-hits { display: flex; gap: 8px; }
+.tw-hits i { width: clamp(24px, 4vmin, 34px); height: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.8); border: 3px solid #cdbfe0; transition: background 0.3s; }
+.tw-hits i.on { background: #ff6b6b; border-color: #d64545; }
+.tw-choices { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2vmin, 20px); }
+.tw-choices.wide { display: grid; grid-template-columns: repeat(2, 1fr); }
+.tw-choice { min-width: clamp(104px, 18vmin, 160px); height: clamp(96px, 17vmin, 150px); padding: 0 0.3em; background: #fff; border-radius: 30px; box-shadow: var(--shadow); font-size: clamp(54px, 11vmin, 96px); font-weight: 900; line-height: 1; animation: pop-in 0.3s; white-space: nowrap; }
+.tw-choice.word { font-size: clamp(34px, 7vmin, 62px); height: clamp(84px, 13vmin, 120px); }
+.tw-choices.wide .tw-choice { font-size: min(4.9vw, 46px); min-width: 0; height: clamp(76px, 12vmin, 104px); }
+.tw-choice.ok { background: var(--good); color: #fff; animation: boing 0.35s; }
+.tw-choice.bad { opacity: 0.35; }
+.tw-s0, .tw-s1 { background: linear-gradient(180deg, #d5f0ff, #c9efb4); }
+.tw-s2, .tw-s3 { background: linear-gradient(180deg, #bfe6ff, #a5dcc0); }
+.tw-s4, .tw-s5 { background: linear-gradient(180deg, #ffe0c2, #ffc0cb); }
+.tw-s6, .tw-s7 { background: linear-gradient(180deg, #c5b8ff, #ffc9e6); }
+.tw-s8 { background: linear-gradient(180deg, #7f8ff0, #d9b8ff); }
+.tw-s9 { background: linear-gradient(180deg, #2b2a66, #7a5bc4); }
+@media (orientation: portrait) {
+  .tw-tower { flex-basis: 120px; }
+  .tw-cards { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ---------- 백혈구·세균·바이러스 그림, 세계 고르기 ---------- */
+.pic-bug { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; }
+.pic-bug .tc-img { display: block; width: 100%; height: 100%; }
+.screen > .world-cards { grid-template-columns: repeat(3, 1fr); }
+.playground .world-cards { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.screen > .world-cards .world-card { padding: clamp(12px, 2.2vmin, 24px) 10px; }
+/* 그림과 글이 함께 있는 보기: 글 길이만큼 넓고, 그림이 눌리지 않게 */
+.h-choice.pic.word { height: auto; min-height: clamp(96px, 15vmin, 150px); padding: 10px 0.35em 12px; }
+.h-choice.pic.word .h-both { gap: 6px; }
+.h-choice.pic.word small { white-space: nowrap; }
+/* 왕관이 힘 막대를 가리지 않게 */
+.tw-hits { margin-bottom: 8px; }
+@media (orientation: portrait) {
+  .tw-battle { flex-direction: column; }
+  .tw-target > span.word { font-size: min(11vw, 110px); }
+}
+.credits { margin: 8px 0; padding-left: 1.2em; font-size: 15px; line-height: 1.7; }
+.credits a, .p-note a { color: #3b6fd4; }

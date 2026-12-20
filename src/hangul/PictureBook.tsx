@@ -4,8 +4,9 @@ import { TopBar } from '../components/TopBar'
 import { cheer } from '../game/phrases'
 import { pick, shuffle } from '../game/questions'
 import { sfx } from '../lib/sound'
-import { speak, stopSpeaking } from '../lib/speech'
-import { BOOKS, type Opt } from './books'
+import { speak, speakEn, stopSpeaking } from '../lib/speech'
+import { BOOKS, type Book, type Opt } from './books'
+import { EN_BOOKS } from './enbooks'
 import { bookClip, pageKey } from '../lib/bookVoice'
 import { playClip, stopClip } from '../lib/voice'
 
@@ -17,8 +18,13 @@ interface Props {
   onFinish: (results: boolean[]) => void
 }
 
-export function PictureBook({ onBack, onFinish }: Props) {
-  const [book] = useState(() => pick(BOOKS))
+export const PictureBook = (props: Props) => <BookReader {...props} books={BOOKS} />
+/** 영어 그림책: 영어로 읽고 한국어 뜻을 이어서 읽어 줘요 */
+export const EnPictureBook = (props: Props) => <BookReader {...props} books={EN_BOOKS} />
+
+function BookReader({ books, onBack, onFinish }: Props & { books: Book[] }) {
+  const [book] = useState(() => pick(books))
+  const english = !!book.ko
   const [page, setPage] = useState(-1) // -1: 표지
   const [qi, setQi] = useState(0)
   const [opts] = useState(() => book.qs.map((q) => shuffle([q.answer, ...q.wrong])))
@@ -35,6 +41,7 @@ export function PictureBook({ onBack, onFinish }: Props) {
     stopSpeaking()
     stopClip()
     if (clip) void playClip(clip)
+    else if (english) speakEn(p < 0 ? book.title : book.pages[p].text, p < 0 ? `${book.ko} 영어 그림책을 읽어 볼까요?` : book.pages[p].ko)
     else if (p < 0) speak(`${book.title}. 그림책을 읽어 볼까요?`)
     else if (p < book.pages.length) speak(book.pages[p].text, 0.9)
   }
@@ -73,7 +80,8 @@ export function PictureBook({ onBack, onFinish }: Props) {
     setPicked(o.text)
     const all = [...results, wrong.length === 0]
     setResults(all)
-    speak(`${cheer()} ${q.answer.text}!`)
+    if (english) speakEn(q.answer.text, cheer())
+    else speak(`${cheer()} ${q.answer.text}!`)
     timer.current = window.setTimeout(() => {
       if (qi + 1 < book.qs.length) {
         setQi(qi + 1)
@@ -124,7 +132,9 @@ export function PictureBook({ onBack, onFinish }: Props) {
                   onClick={() => {
                     stopClip()
                     setWord(i)
-                    speak(w.replace(/[.!?,]/g, ''), 0.85)
+                    const bare = w.replace(/[.!?,]/g, '')
+                    if (english) speakEn(bare)
+                    else speak(bare, 0.85)
                   }}
                 >
                   {w}
@@ -132,6 +142,7 @@ export function PictureBook({ onBack, onFinish }: Props) {
               ))}
             </p>
           )}
+          {english && <p className="bk-ko">{page < 0 ? book.ko : book.pages[page].ko}</p>}
           <div className="bk-tools">
             <button
               className="round-btn speaker"

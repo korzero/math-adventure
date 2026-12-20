@@ -24,7 +24,8 @@ export interface Settings {
   timeLimit: number // 하루 이용 시간 알림(분), 0이면 끔
   voicePraise: boolean // 녹음한 칭찬 틀기
   roundSize: number // 한 판 문제 수
-  voice: string // 읽어 주는 목소리(voiceURI). 비어 있으면 기기 설정 그대로
+  f1: boolean // 미리 만든 F1 목소리로 읽기
+  voice: string // f1을 안 쓸 때 읽을 기기 목소리(voiceURI). 비어 있으면 기기 설정 그대로
   childName: string // 아이 이름 (내 이름 쓰기, 칭찬할 때 불러 주기). 비어 있으면 안 씀
 }
 
@@ -81,6 +82,9 @@ export interface Progress {
   timers: Record<string, string[]>
   /** 씨앗 키우기 */
   garden: Garden
+  /** 한글 탑·영어 탑: 올라간 가장 높은 층 (카드도 이 층으로 정해져요) */
+  tower: number
+  towerEn: number
 }
 
 /** 씨앗 키우기: 지금 키우는 식물과 다 키운 식물 */
@@ -131,6 +135,7 @@ const DEFAULT_SETTINGS: Settings = {
   timeLimit: 0,
   voicePraise: true,
   roundSize: 10,
+  f1: false,
   voice: '',
   childName: '',
 }
@@ -158,6 +163,8 @@ export const emptyProgress = (settings: Settings = DEFAULT_SETTINGS): Progress =
   letters: [],
   timers: {},
   garden: { seed: '', stage: 0, water: '', sun: '', days: [], bloomed: [] },
+  tower: 0,
+  towerEn: 0,
 })
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -196,6 +203,7 @@ function normalizeProgress(raw: unknown): Progress {
       numbersOnly: settings.numbersOnly === true,
       timeLimit: num(settings.timeLimit, 0),
       voicePraise: settings.voicePraise !== false,
+      f1: settings.f1 === true,
       voice: str(settings.voice) ? (settings.voice as string).slice(0, 300) : '',
       childName: str(settings.childName) ? cleanName(settings.childName as string) : '',
       roundSize: ROUND_SIZES.includes(settings.roundSize as number) ? (settings.roundSize as number) : base.settings.roundSize,
@@ -226,8 +234,12 @@ function normalizeProgress(raw: unknown): Progress {
     ).slice(-MAX_LETTERS),
     timers: recentDays(strListRecord(raw.timers)),
     garden: normalizeGarden(raw.garden),
+    tower: floorNum(raw.tower),
+    towerEn: floorNum(raw.towerEn),
   }
 }
+
+const floorNum = (x: unknown) => Math.min(100, Math.max(0, Math.floor(num(x, 0))))
 
 function normalizeGarden(raw: unknown): Garden {
   const base = emptyProgress().garden

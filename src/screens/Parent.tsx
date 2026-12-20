@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ALL_STICKERS, LEARNING_PATH } from '../game/data'
 import { allReviewFacts, levelName, masteredLevels, summarize } from '../game/stats'
 import { TopBar } from '../components/TopBar'
@@ -7,7 +7,9 @@ import { BOOKS } from '../hangul/books'
 import { BOOK_MAX_SECONDS, deleteBookClip, loadBookClips, pageKey, saveBookClip } from '../lib/bookVoice'
 import { THINK_KINDS } from '../think/questions'
 import { LettersSection, WeekReport } from './WeekReport'
-import { koreanVoices, onVoicesChanged, speak, voiceQuality } from '../lib/speech'
+import { DINOS } from '../hangul/dinos'
+import { downloadState, loadIndex, onDownload } from '../lib/clips'
+import { koreanVoices, onVoicesChanged, setVoicePreference, speak, voiceQuality } from '../lib/speech'
 import {
   cleanName,
   dateKey,
@@ -266,13 +268,15 @@ export function Parent({ progress, onBack, onSettings, onRestore, onClearLog, on
           />
         </section>
 
-        <VoicePicker value={settings.voice} onChange={(voice) => onSettings({ ...settings, voice })} />
+        <VoicePicker f1={settings.f1} value={settings.voice} onChange={(voice, f1) => onSettings({ ...settings, voice, f1 })} />
 
         <VoiceSection />
 
         <BookVoiceSection />
 
         <BackupSection progress={progress} onRestore={onRestore} />
+
+        <CreditsSection />
 
         <section className="p-card">
           <h3>초기화</h3>
@@ -318,6 +322,36 @@ function Seg({
   )
 }
 
+/** 그림과 목소리의 출처 (CC BY·BY-SA와 OpenRAIL-M이 바라는 표시) */
+function CreditsSection() {
+  return (
+    <section className="p-card">
+      <h3>그림과 목소리 출처</h3>
+      <p className="p-note top">
+        공룡 그림은 위키미디어 공용의 복원 그림이에요(딜로포사우루스는 공원 모형 사진). 크기를 맞추고 일부는 배경을 넣었으며, 고친 그림도 같은 라이선스를 따릅니다.
+      </p>
+      <ul className="credits">
+        {DINOS.map((d) => (
+          <li key={d.id}>
+            {d.name}:{' '}
+            <a href={d.page} target="_blank" rel="noreferrer">
+              {d.by}
+            </a>{' '}
+            ({d.lic})
+          </li>
+        ))}
+      </ul>
+      <p className="p-note">
+        F1 목소리는 사람이 녹음한 것이 아니라 AI 음성 합성 모델{' '}
+        <a href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noreferrer">
+          Supertonic 3
+        </a>
+        (Supertone, OpenRAIL-M)으로 만들었습니다.
+      </p>
+    </section>
+  )
+}
+
 function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: string; onConfirm: () => void }) {
   const [armed, setArmed] = useState(false)
   return (
@@ -340,37 +374,60 @@ function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: 
 
 const SAMPLE = '안녕! 숫자 모험을 떠나 볼까? 토끼가 당근 세 개를 가지고 있어요.'
 
-/** 읽어 주는 목소리 고르기. 기본은 기기 설정(음성 콘텐츠)에서 고른 목소리 */
-function VoicePicker({ value, onChange }: { value: string; onChange: (uri: string) => void }) {
+/** 읽어 주는 목소리 고르기. 기본은 기기 목소리, 미리 만들어 둔 F1 목소리도 고를 수 있어요 */
+function VoicePicker({ f1, value, onChange }: { f1: boolean; value: string; onChange: (uri: string, f1: boolean) => void }) {
+  const got = useSyncExternalStore(onDownload, downloadState)
+  const [ready, setReady] = useState(false)
+  useEffect(() => void loadIndex().then((ix) => setReady(!!ix)), [])
   const [voices, setVoices] = useState(koreanVoices)
   useEffect(() => onVoicesChanged(() => setVoices(koreanVoices())), [])
   const label = { premium: '프리미엄', enhanced: '고음질', '': '' }
   // 고음질 목소리를 위로
   const sorted = [...voices].sort((a, b) => (voiceQuality(b) ? 1 : 0) - (voiceQuality(a) ? 1 : 0))
-  const missing = value !== '' && !voices.some((v) => v.voiceURI === value)
+  const missing = !f1 && value !== '' && !voices.some((v) => v.voiceURI === value)
 
   return (
     <section className="p-card">
       <h3>읽어 주는 목소리</h3>
       <p className="p-note top">
-        눌러서 들어 보고 고르세요. &lsquo;기기 설정 그대로&rsquo;는 아이패드 설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성에서 고른
+        눌러서 들어 보고 고르세요. F1은 이 앱에 들어 있는 목소리로, 한국어와 영어를 모두 읽어요. 아이 이름처럼 미리 만들 수 없는 말만 기기 목소리로 읽습니다. &lsquo;기기 설정 그대로&rsquo;는 아이패드 설정 → 손쉬운 사용 → 음성 콘텐츠 → 음성에서 고른
         한국어 목소리를 씁니다.
       </p>
       <ul className="voices">
         <li>
-          <button className={value === '' ? 'on' : ''} onClick={() => (onChange(''), speak(SAMPLE, 0.95, null))}>
-            {value === '' ? '✅' : '⚪️'} 기기 설정 그대로 (추천)
+          <button
+            className={f1 ? 'on' : ''}
+            disabled={!ready && !f1}
+            onClick={() => {
+              onChange(value, true)
+              setVoicePreference(value, true)
+              speak(SAMPLE)
+            }}
+          >
+            {f1 ? '✅' : '⚪️'} F1 목소리 <span className="q-tag">{ready ? '새 목소리' : '준비 중'}</span>
+          </button>
+        </li>
+        <li>
+          <button className={!f1 && value === '' ? 'on' : ''} onClick={() => (onChange('', false), speak(SAMPLE, 0.95, null))}>
+            {!f1 && value === '' ? '✅' : '⚪️'} 기기 설정 그대로
           </button>
         </li>
         {sorted.map((v) => (
           <li key={v.voiceURI}>
-            <button className={value === v.voiceURI ? 'on' : ''} onClick={() => (onChange(v.voiceURI), speak(SAMPLE, 0.95, v))}>
-              {value === v.voiceURI ? '✅' : '⚪️'} {v.name}
+            <button className={!f1 && value === v.voiceURI ? 'on' : ''} onClick={() => (onChange(v.voiceURI, false), speak(SAMPLE, 0.95, v))}>
+              {!f1 && value === v.voiceURI ? '✅' : '⚪️'} {v.name}
               {voiceQuality(v) && <span className="q-tag">{label[voiceQuality(v)]}</span>}
             </button>
           </li>
         ))}
       </ul>
+      {f1 && got.total > 0 && (
+        <p className="p-note">
+          {got.done >= got.total
+            ? '목소리를 모두 내려받았어요. 인터넷이 없어도 읽어 줘요.'
+            : `목소리를 내려받는 중이에요 (${got.done}/${got.total}). 앱을 켜 두면 저절로 끝나요.`}
+        </p>
+      )}
       {voices.length === 0 && <p className="p-note">이 브라우저에서 한국어 목소리 목록을 읽지 못했어요. 기기 설정 목소리로 읽습니다.</p>}
       {missing && <p className="p-note">고른 목소리를 이 기기에서 찾을 수 없어 기기 설정 목소리로 읽고 있어요.</p>}
     </section>

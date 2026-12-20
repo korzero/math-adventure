@@ -1,3 +1,4 @@
+import { Pic } from './Pic'
 import { sequenceNumbers, type Question } from '../game/questions'
 
 interface Props {
@@ -19,7 +20,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
   const { scenario } = q
   const style = scenario.leaveStyle ?? 'eat'
 
-  const renderGroup = (slots: Slot[], delayBase: number, extraClass = '') => (
+  const renderGroup = (slots: Slot[], delayBase: number, extraClass = '', item = scenario.item) => (
     <div className={`group ${extraClass}`} style={{ gridTemplateColumns: `repeat(${Math.min(slots.length, 5)}, 1fr)` }}>
       {slots.map((s, i) => {
         const gone = s.kind === 'leaver' && leaving
@@ -43,7 +44,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
             onClick={() => onTapItem(s.key)}
           >
             {s.kind !== 'empty' && (
-              <span className="item-emoji">{gone && scenario.leaveItem ? scenario.leaveItem : scenario.item}</span>
+              <span className="item-emoji"><Pic s={gone && scenario.leaveItem ? scenario.leaveItem : item} /></span>
             )}
             {num ? <span className="badge">{num}</span> : null}
           </button>
@@ -107,7 +108,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
       return (
         <div className="scene">
           <div className="stones-row skip-row">
-            <span className="stones-hero">{scenario.hero}</span>
+            <span className="stones-hero"><Pic s={scenario.hero} /></span>
             {nums.map((n, i) => (
               <div key={i} className="skip-step">
                 {i > 0 && <span className="skip-hop">+{q.c}</span>}
@@ -204,7 +205,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         <div className="scene compare">
           {renderGroup(slots('a', q.a, () => 'item'), 0)}
           <div className="scene-op vs">?</div>
-          {renderGroup(slots('b', q.b, () => 'item'), 0)}
+          {renderGroup(slots('b', q.b, () => 'item'), 0, '', scenario.itemB)}
         </div>
       )
     case 'sequence':
@@ -213,7 +214,9 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
       return (
         <div className="scene">
           <div className="stones-row">
-            <span className="stones-hero">{scenario.hero}</span>
+            <span className="stones-hero">
+              <Pic s={scenario.hero} />
+            </span>
             {nums.map((n, i) => (
               <div key={i} className={`stone${i === q.b ? ' missing' : ''}${i === q.b && solved ? ' filled' : ''}`}>
                 {i === q.b ? (solved ? n : '?') : n}
@@ -228,7 +231,7 @@ export function Scene({ q, leaving, revealed, solved, counted, onTapItem, onReve
         <div className="scene">
           <div className="numeral-card">
             <span className="numeral">{q.a}</span>
-            <span className="numeral-item">{scenario.item}</span>
+            <span className="numeral-item"><Pic s={scenario.item} /></span>
           </div>
         </div>
       )

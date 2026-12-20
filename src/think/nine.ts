@@ -441,7 +441,9 @@ function cookOrder(): ChoiceQuestion {
   const later = r.steps.slice(hole + 1)
   // 다른 요리의 일 (그림이 겹치지 않게 그림마다 하나씩)
   const elsewhere = [...new Map(shuffle(RECIPES.filter((x) => x !== r).flatMap((x) => x.steps)).filter(([e]) => !mine.has(e)).map((s) => [s[0], s])).values()]
-  const wrongs = [...later, ...elsewhere].slice(0, 2)
+  // 같은 말('냠냠 먹기')이 두 번 나오면 어느 것이 맞는지 알 수 없어요
+  const said = new Set([r.steps[hole][1]])
+  const wrongs = [...later, ...elsewhere].filter(([, t]) => !said.has(t) && said.add(t)).slice(0, 2)
   const before = r.steps.slice(0, hole)
   return {
     kind: 'cook',

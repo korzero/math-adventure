@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { SECTIONS, WORLDS, levelById, type Level, type World } from '../game/data'
+import { SECTIONS, WORLDS, levelById, levelSay, type Level, type World } from '../game/data'
 import { masteredLevels, recommendedLevel } from '../game/stats'
+import { Pic } from '../components/Pic'
 import { TopBar } from '../components/TopBar'
 import { Buddy } from '../components/Buddy'
 import { ParentGate } from '../components/ParentGate'
@@ -200,7 +201,7 @@ export function Worlds({
               onPick(w)
             }}
           >
-            <span className="world-emoji">{w.emoji}</span>
+            <span className="world-emoji">{w.id === 'body' ? <Pic s=":wbc" /> : w.emoji}</span>
             <span className="world-name">{w.name}</span>
             <span className="world-deco">{w.deco.slice(0, 3).join(' ')}</span>
           </button>
@@ -276,7 +277,7 @@ export function Levels({
                     className={`level-card${rec === l.id ? ' recommended' : ''}`}
                     onClick={() => {
                       sfx.tap()
-                      speak(`${l.label}, ${l.sub}`)
+                      speak(levelSay(l.label, l.sub))
                       onPick(l)
                     }}
                   >

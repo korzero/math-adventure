@@ -5,7 +5,7 @@ import { ieyo } from '../game/korean'
 import { cheer } from '../game/phrases'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import { sfx } from '../lib/sound'
-import { speak, speakEn, stopSpeaking } from '../lib/speech'
+import { speak, speakEn, speakThenEn, stopSpeaking } from '../lib/speech'
 import { maybePraiseClip, playClip, stopClip } from '../lib/voice'
 import { BlockStack, Cups, DiceFaces, Equations, FracPicture, Graph, Groups, Hands, HundredChart, Seesaw, Pairs, Passage, Ruler, Scales, Scatter, SentenceMark, ShapeIcon, ShapePicture, Town } from './ChoiceViews'
 
@@ -98,7 +98,9 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
       sfx.wrong()
       // 무엇을 눌렀는지 알려 주고 다시 하게
       const name = c.text && c.text.length === 1 ? `'${c.name}'` : c.name
-      speak(`이건 ${name}${ieyo(c.name)}. 다시 해 볼까? ${q.say}`)
+      const again = `이건 ${name}${ieyo(c.name.replace(/'/g, ''))}. 다시 해 볼까? ${q.say}`
+      if (q.sayEn) speakThenEn(again, q.sayEn)
+      else speak(again)
       timer.current = window.setTimeout(() => setShake(null), 500)
     }
   }
@@ -128,6 +130,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </button>
         )}
         {s.passage && <Passage text={s.passage} />}
+        {s.img && <img className="h-photo" src={s.img} alt="" />}
         {s.emoji && <span className={`h-emoji${s.coins || (SMALL_EMOJI.has(q.kind) && s.text) || q.kind === 'counter' ? ' small' : ''}`}>{s.emoji}</span>}
         {s.chart && <HundredChart {...s.chart} solved={solved} />}
         {s.pairs && <Pairs {...s.pairs} solved={solved} />}
@@ -223,7 +226,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </div>
         )}
         {s.text && !s.parts && (
-          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${SENTENCE.has(q.kind) ? ' sentence' : ''}`}>{s.text}</span>
+          <span className={`h-word${s.text.length === 1 ? ' jamo' : ''}${s.text.length > 5 ? ' long' : ''}${q.kind === 'dinoread' ? ' dino-word' : ''}${SENTENCE.has(q.kind) ? ' sentence' : ''}`}>{s.text}</span>
         )}
         {solved && (
           <div className="h-reveal">
@@ -250,12 +253,14 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           q.choices.map((c) => (
             <button
               key={c.id}
-              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && (c.text.length > 1 || c.emoji) && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || ((q.kind === 'feel' || q.kind === 'safety') && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${c.frac ? ' frac' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
+              className={`choice h-choice${c.emoji ? ' pic' : ''}${c.wide ? ' wide' : ''}${c.text && (c.text.length > 1 || c.emoji) && !c.shape ? ' word' : ''}${c.text && (c.text.length > 5 || ((q.kind === 'feel' || q.kind === 'safety') && c.text.length > 3)) && !c.emoji && !c.shape ? ' long' : ''}${c.shape ? ' shape' : ''}${c.frac ? ' frac' : ''}${c.img ? ' photo' : ''}${wrong.includes(c.id) ? ' wrong' : ''}${shake === c.id ? ' shake' : ''}`}
               disabled={wrong.includes(c.id)}
               aria-label={c.name}
               onClick={() => choose(c)}
             >
-              {c.frac ? (
+              {c.img ? (
+                <img src={c.img} alt="" />
+              ) : c.frac ? (
                 <FracPicture {...c.frac} />
               ) : c.shape ? (
                 <span className="h-both">

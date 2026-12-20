@@ -4,6 +4,7 @@ export interface Choice {
   id: string
   text?: string // 글자·낱말
   emoji?: string // 그림
+  img?: string // 사진 주소 (공룡)
   name: string // 틀렸을 때 읽어 줄 이름
   wide?: boolean // 그림 두 개를 나란히 보여 주는 넓은 보기
   shape?: ShapeId // 평면 모양(네모·세모·동그라미) 그림
@@ -47,6 +48,7 @@ export interface ChoiceQuestion {
   /** 화면 가운데 보여 줄 것 */
   show: {
     emoji?: string
+    img?: string // 사진 주소 (공룡)
     text?: string
     parts?: string[] // ㄱ + ㅏ = ? 처럼 칸으로 나눈 것 ('?'는 빈칸)
     listen?: boolean // 소리만 듣는 문제

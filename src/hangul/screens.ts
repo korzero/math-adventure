@@ -1,6 +1,10 @@
 // 한글 놀이에서 따로 화면을 쓰는 놀이: App에서 필요할 때 불러와요
+export { AbcBoard, AbcFind, AbcTrain } from './AbcPlay'
+export { DinoHangul } from './DinoHangul'
 export { Dictation } from './Dictation'
-export { PictureBook } from './PictureBook'
+export { EnCards } from './EnCards'
+export { EnPictureBook, PictureBook } from './PictureBook'
 export { SentenceBuild } from './SentenceBuild'
 export { StoryOrder } from './StoryOrder'
+export { Tower } from './Tower'
 export { WordOfDay } from './WordOfDay'

@@ -1,6 +1,8 @@
 import { eulReul, hasBatchim, iGa as iGaW } from '../game/korean'
 import { riddleRound } from './fun'
 import { ABC_KINDS, makeAbcRound, type AbcKind } from './abc'
+import { isDinoKind, makeDinoRound, type DinoKind } from './dinos'
+import { isEnKind, makeEnRound, type EnKind } from './english'
 import { pick, shuffle } from '../game/questions'
 import type { Choice, ChoiceQuestion } from '../game/choice'
 import {
@@ -27,9 +29,13 @@ import { makePlusHangulRound, PLUS_HANGUL_MAKERS, type PlusHangulKind } from './
 
 export type HangulKind =
   | 'match' | 'jamo' | 'vowel' | 'syllable' | 'write' | 'batchim' | 'first' | 'read' | 'listen' | 'build' | 'blank' | 'sound' | 'opposite'
-  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book' | 'riddle' | 'myname' | PlusHangulKind | AbcKind | 'abcwrite'
+  | 'double' | 'sentence' | MoreHangulKind | 'dictation' | 'story' | ExtraHangulKind | 'arrange' | 'book' | 'riddle' | 'myname' | PlusHangulKind | AbcKind | 'abcwrite' | EnKind | 'encard' | 'enbook' | 'abcboard' | 'abcfind' | 'abctrain' | 'dino' | 'tower' | 'entower' | DinoKind
 
-export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean; abc?: boolean }[] = [
+export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; desc: string; say: string; easy?: boolean; abc?: boolean; english?: boolean; dino?: boolean }[] = [
+  { kind: 'tower', emoji: '🏰', title: '한글 탑', desc: '세균을 물리치고 100층까지', say: '한글 탑! 글자를 찾아 세균과 바이러스를 물리치고 백 층까지 올라가요.', dino: true },
+  { kind: 'dino', emoji: '🦖', title: '공룡 이름 한글', desc: '티·라·노 한 글자씩', say: '공룡 이름 한글! 공룡 이름을 한 글자씩 듣고 맞춰요.', dino: true },
+  { kind: 'dinoblank', emoji: '🧩', title: '공룡 빈 글자', desc: '티 □ 노', say: '공룡 빈 글자! 공룡 이름에서 빠진 글자를 찾아요.', dino: true },
+  { kind: 'dinoread', emoji: '📸', title: '공룡 이름 읽기', desc: '읽고 공룡 찾기', say: '공룡 이름 읽기! 이름을 읽고 맞는 공룡을 찾아요.', dino: true },
   { kind: 'myname', emoji: '📛', title: '내 이름 쓰기', desc: '내 이름 따라 쓰기', say: '내 이름 쓰기! 내 이름을 따라 써 봐요.', easy: true },
   { kind: 'match', emoji: '👀', title: '똑같은 글자', desc: '가 → 가', say: '똑같은 글자! 모양이 똑같은 글자를 찾아요.', easy: true },
   { kind: 'jamo', emoji: '🔔', title: '자음 듣고 찾기', desc: '기역 → ㄱ', say: '자음 듣고 찾기! 이름을 듣고 자음을 찾아요.', easy: true },
@@ -63,12 +69,23 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'liaison', emoji: '🔀', title: '소리와 글자', desc: '[으막] → 음악', say: '소리와 글자! 소리 나는 것과 쓰는 것이 다른 낱말을 바르게 골라요.' },
   { kind: 'listenstory', emoji: '📻', title: '이야기 듣기', desc: '듣고 답해요', say: '이야기 듣기! 짧은 이야기를 잘 듣고 물음에 답해요.' },
   { kind: 'manners', emoji: '💬', title: '고운 말', desc: '고마워·미안해', say: '고운 말! 이럴 때는 뭐라고 말하면 좋을지 골라요.' },
-  { kind: 'abccase', emoji: '🔠', title: 'ABC 짝 찾기', desc: '큰 글자 A ↔ 작은 글자 a', say: '에이 비 씨 짝 찾기! 큰 글자와 작은 글자 짝을 찾아요.', abc: true },
-  { kind: 'abcsound', emoji: '🍎', title: '첫 글자 ABC', desc: 'Apple → A', say: '첫 글자 에이 비 씨! 영어 낱말의 첫 글자를 찾아요.', abc: true },
+  { kind: 'entower', emoji: '🗼', title: '영어 탑', desc: '바이러스를 물리치고 100층까지', say: '영어 탑! 알파벳을 찾아 세균과 바이러스를 물리치고 백 층까지 올라가요.', abc: true },
+  { kind: 'abcboard', emoji: '🔤', title: '알파벳 판', desc: '눌러서 듣고 배워요', say: '알파벳 판! 에이부터 제트까지 눌러서 듣고 따라 말해요.', abc: true },
   { kind: 'abclisten', emoji: '👂', title: '듣고 찾기 ABC', desc: '듣고 글자 고르기', say: '듣고 찾기! 영어 소리를 듣고 알파벳을 찾아요.', abc: true },
+  { kind: 'abcfind', emoji: '🔎', title: '글자 찾기', desc: 'B b 모두 찾기', say: '글자 찾기! 섞여 있는 글자에서 같은 글자를 모두 찾아요.', abc: true },
+  { kind: 'abccase', emoji: '🔠', title: 'ABC 짝 찾기', desc: '큰 글자 A ↔ 작은 글자 a', say: '에이 비 씨 짝 찾기! 큰 글자와 작은 글자 짝을 찾아요.', abc: true },
+  { kind: 'abctrain', emoji: '🚂', title: '알파벳 기차', desc: 'A부터 Z까지 태우기', say: '알파벳 기차! 글자를 차례대로 기차에 태워요.', abc: true },
   { kind: 'abcorder', emoji: '🎵', title: '알파벳 순서', desc: 'A B ? D', say: '알파벳 순서! 빈칸에 들어갈 글자를 찾아요.', abc: true },
-  { kind: 'abcword', emoji: '🗣️', title: '영어 낱말', desc: 'dog → 🐶', say: '영어 낱말! 영어를 잘 듣고 알맞은 그림을 찾아요.', abc: true },
+  { kind: 'abcsound', emoji: '🍎', title: '첫 글자 ABC', desc: 'Apple → A', say: '첫 글자 에이 비 씨! 영어 낱말의 첫 글자를 찾아요.', abc: true },
+  { kind: 'abcstart', emoji: '🖼️', title: '그림 찾기 ABC', desc: 'C → 🐱', say: '그림 찾기! 글자를 보고, 그 글자로 시작하는 그림을 찾아요.', abc: true },
   { kind: 'abcwrite', emoji: '✏️', title: 'ABC 따라 쓰기', desc: 'A a 따라 쓰기', say: '에이 비 씨 따라 쓰기! 손가락으로 알파벳을 써요.', abc: true },
+  { kind: 'encard', emoji: '🃏', title: '영어 그림 카드', desc: '듣고 따라 말해요', say: '영어 그림 카드! 카드를 보고, 영어를 듣고 따라 말해요.', english: true },
+  { kind: 'abcword', emoji: '🗣️', title: '영어 낱말', desc: 'dog → 🐶', say: '영어 낱말! 영어를 잘 듣고 알맞은 그림을 찾아요.', english: true },
+  { kind: 'enphrase', emoji: '🎈', title: '영어 문장 듣기', desc: 'two cats → 🐱🐱', say: '영어 문장 듣기! 끝까지 잘 듣고 그림을 찾아요.', english: true },
+  { kind: 'entalk', emoji: '👋', title: '영어 한마디', desc: 'Thank you!', say: '영어 한마디! 언제 하는 말인지 맞혀요.', english: true },
+  { kind: 'enfill', emoji: '🧩', title: '빈칸 영어', desc: '□ a t = cat', say: '빈칸 영어! 소리를 듣고 빠진 글자를 찾아요.', english: true },
+  { kind: 'enread', emoji: '👓', title: '영어 읽기', desc: 'sun → ☀️', say: '영어 읽기! 짧은 낱말을 읽고 그림을 찾아요.', english: true },
+  { kind: 'enbook', emoji: '📚', title: '영어 그림책', desc: '영어로 읽고 답해요', say: '영어 그림책! 짧은 영어 이야기를 함께 읽어요.', english: true },
 ]
 
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
@@ -395,6 +412,8 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
   if (kind === 'mimic' || kind === 'chain' || kind === 'diphthong') return makeMoreHangulRound(kind, count)
   if (kind === 'liaison' || kind === 'punct' || kind === 'manners' || kind === 'listenstory') return makeExtraHangulRound(kind, count)
   if (kind === 'riddle') return riddleRound(count)
+  if (isDinoKind(kind)) return makeDinoRound(kind, count)
+  if (isEnKind(kind)) return makeEnRound(kind, count)
   if ((ABC_KINDS as string[]).includes(kind)) return makeAbcRound(kind as AbcKind, count)
   if (kind in PLUS_HANGUL_MAKERS) return makePlusHangulRound(kind as PlusHangulKind, count)
   if (kind === 'double') {
@@ -478,4 +497,4 @@ export function makeHangulRound(kind: HangulKind, count: number): HQuestion[] {
 }
 
 /** 보기를 골라 푸는 놀이가 아닌 것 (따라 쓰기·받아쓰기·카드 놓기·그림책) */
-export const CUSTOM_HANGUL: HangulKind[] = ['write', 'dictation', 'arrange', 'story', 'book', 'myname', 'abcwrite']
+export const CUSTOM_HANGUL: HangulKind[] = ['write', 'dictation', 'arrange', 'story', 'book', 'myname', 'abcwrite', 'encard', 'enbook', 'abcboard', 'abcfind', 'abctrain', 'dino', 'tower', 'entower']

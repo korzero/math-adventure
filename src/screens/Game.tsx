@@ -21,6 +21,7 @@ const eulReulN = (n: number) => ([2, 4, 5, 9].includes(n % 10) ? '를' : '을')
 import type { ReviewFact } from '../game/stats'
 import { cheer, ENCOURAGE } from '../game/phrases'
 import { Scene } from '../components/Scene'
+import { Pic } from '../components/Pic'
 import { TopBar } from '../components/TopBar'
 import { speak, stopSpeaking } from '../lib/speech'
 import { sfx } from '../lib/sound'
@@ -231,7 +232,7 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
   return (
     <>
       <div className="story">
-        <span className="story-hero">{q.scenario.hero}</span>
+        <span className="story-hero"><Pic s={q.scenario.hero} /></span>
         <p className="story-text">
           {q.review && <span className="review-tag">다시 도전</span>}
           {showPicture ? storyText(q, false) : '식을 보고 답을 골라 봐요! 어려우면 💡를 눌러요.'}
@@ -309,7 +310,9 @@ function QuestionView({ q, isLast, numbersOnly, voicePraise, onSolved }: QProps)
               {q.op === 'match' ? (
                 <span className="mini-grid" style={{ gridTemplateColumns: `repeat(${Math.min(c, 5)}, 1fr)` }}>
                   {Array.from({ length: c }, (_, i) => (
-                    <span key={i}>{q.scenario.item}</span>
+                    <span key={i}>
+                      <Pic s={q.scenario.item} />
+                    </span>
                   ))}
                 </span>
               ) : (

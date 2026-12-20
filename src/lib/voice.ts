@@ -1,5 +1,7 @@
 // 보호자가 녹음한 칭찬 음성. 이 기기의 IndexedDB에만 저장하고 어디로도 보내지 않습니다.
 
+import { setSession } from './clips'
+
 export interface Clip {
   id: string
   created: number
@@ -63,6 +65,7 @@ export async function deleteAllClips() {
 
 /** 녹음 시작. stop()을 부르거나 최대 길이가 지나면 Blob으로 끝납니다. */
 export async function startRecording(maxSeconds = MAX_SECONDS): Promise<{ stop: () => void; done: Promise<Blob> }> {
+  setSession('auto')
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
   const rec = new MediaRecorder(stream)
   const chunks: Blob[] = []

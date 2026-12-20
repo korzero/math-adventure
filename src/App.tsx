@@ -29,6 +29,7 @@ import {
 } from './lib/storage'
 import { setSlowSpeech, setVoicePreference, stopSpeaking } from './lib/speech'
 import { setChildName } from './game/phrases'
+import { downloadAll } from './lib/clips'
 import { loadClips } from './lib/voice'
 import { loadBookClips } from './lib/bookVoice'
 import { Home, Levels, Playground, Rest, Worlds, type MiniKind } from './screens/Menus'
@@ -99,6 +100,13 @@ const Dictation = later(hangul, 'Dictation')
 const StoryOrder = later(hangul, 'StoryOrder')
 const SentenceBuild = later(hangul, 'SentenceBuild')
 const PictureBook = later(hangul, 'PictureBook')
+const EnPictureBook = later(hangul, 'EnPictureBook')
+const Tower = later(hangul, 'Tower')
+const DinoHangul = later(hangul, 'DinoHangul')
+const AbcBoard = later(hangul, 'AbcBoard')
+const AbcFind = later(hangul, 'AbcFind')
+const AbcTrain = later(hangul, 'AbcTrain')
+const EnCards = later(hangul, 'EnCards')
 
 /** 놀이터에서 따로 화면을 쓰는 놀이 (나머지는 보기를 골라 푸는 ChoiceGame) */
 type ThinkScreen = ComponentType<{ onBack: () => void; onFinish: (results: boolean[]) => void }>
@@ -241,7 +249,14 @@ export default function App() {
     saveProgress(progress)
   }, [progress])
   useEffect(() => setSlowSpeech(progress.settings.slowSpeech), [progress.settings.slowSpeech])
-  useEffect(() => setVoicePreference(progress.settings.voice), [progress.settings.voice])
+  useEffect(() => setVoicePreference(progress.settings.voice, progress.settings.f1), [progress.settings.voice, progress.settings.f1])
+  const { f1 } = progress.settings
+  useEffect(() => {
+    // 첫 화면이 뜬 다음 천천히. 데이터 절약 모드면 놀이에 필요한 것만 받아요
+    if (!f1 || (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const id = setTimeout(() => void downloadAll(), 6000)
+    return () => clearTimeout(id)
+  }, [f1])
   useEffect(() => setChildName(progress.settings.childName), [progress.settings.childName])
   useEffect(() => {
     void loadClips()
@@ -309,6 +324,8 @@ export default function App() {
       mastery = {
         name: levelName(level.id),
         next: rec ? levelName(rec) : null,
+        say: levelName(level.id, true),
+        nextSay: rec ? levelName(rec, true) : null,
         tryNumbers: level.numbersOk && !p.settings.numbersOnly,
       }
     }
@@ -654,6 +671,11 @@ export default function App() {
     const onBack = () => setScreen({ name: 'hangul' })
     const finishHangul = (results: boolean[], more: (p: Progress) => Progress = (p) => p) =>
       finishChoice(results, (p) => more({ ...p, hangul: addKindStat(p.hangul, kind, results) }), screen, { name: 'hangul' })
+    /** 틀린 문제를 모아 두는 놀이 */
+    const finishQuiz = (results: boolean[], qs: ChoiceQuestion[]) => {
+      const wrong = wrongOnes(results, qs)
+      finishHangul(results, (p) => ({ ...p, missed: addMissed(p.missed, 'hangul', wrong) }))
+    }
     const finishTrace = (done: string[], total: number) => finishHangul(traceResults(done.length, total))
 
     switch (kind) {
@@ -679,6 +701,33 @@ export default function App() {
         return <Dictation key={round} make={() => makeDictationRound(roundSize)} voicePraise={voicePraise} onBack={onBack} onFinish={finishHangul} />
       case 'book':
         return <PictureBook key={round} voicePraise={voicePraise} onBack={onBack} onFinish={finishHangul} />
+      case 'enbook':
+        return <EnPictureBook key={round} voicePraise={voicePraise} onBack={onBack} onFinish={finishHangul} />
+      case 'tower':
+      case 'entower': {
+        const lang = kind === 'tower' ? 'ko' : 'en'
+        const field = kind === 'tower' ? 'tower' : 'towerEn'
+        return (
+          <Tower
+            key={round}
+            lang={lang}
+            best={progress[field]}
+            onBack={onBack}
+            onFloor={(f: number) => setProgress((p) => ({ ...p, [field]: Math.max(p[field], f) }))}
+            onFinish={finishHangul}
+          />
+        )
+      }
+      case 'dino':
+        return <DinoHangul key={round} onBack={onBack} onFinish={finishHangul} />
+      case 'abcboard':
+        return <AbcBoard key={round} voicePraise={voicePraise} onBack={onBack} onFinish={finishQuiz} />
+      case 'abcfind':
+        return <AbcFind key={round} onBack={onBack} onFinish={finishHangul} />
+      case 'abctrain':
+        return <AbcTrain key={round} onBack={onBack} onFinish={finishHangul} />
+      case 'encard':
+        return <EnCards key={round} voicePraise={voicePraise} onBack={onBack} onFinish={finishQuiz} />
       case 'arrange':
         return <SentenceBuild key={round} make={() => arrangeRound(roundSize)} voicePraise={voicePraise} onBack={onBack} onFinish={finishHangul} />
       case 'story':
@@ -692,10 +741,7 @@ export default function App() {
             className="hangul-game"
             voicePraise={voicePraise}
             onBack={onBack}
-            onFinish={(results, qs) => {
-              const wrong = wrongOnes(results, qs)
-              finishHangul(results, (p) => ({ ...p, missed: addMissed(p.missed, 'hangul', wrong) }))
-            }}
+            onFinish={finishQuiz}
           />
         )
     }

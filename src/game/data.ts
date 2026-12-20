@@ -1,6 +1,6 @@
 import { iGa } from './korean'
 
-export type WorldId = 'animal' | 'dino' | 'car'
+export type WorldId = 'animal' | 'dino' | 'car' | 'body'
 export type Op =
   | 'add' | 'sub' | 'ten' | 'split' | 'compare' | 'sequence' | 'match' | 'carry'
   | 'fewer' // 더 적은 쪽 고르기
@@ -12,7 +12,7 @@ export type Op =
   | 'sub2' // 두 자리 수 빼기 (받아내림 없이): 28 − 5, 47 − 23
   | 'add2c' // 받아올림 있는 두 자리 덧셈: 27 + 5, 38 + 24
   | 'skip' // 뛰어 세기: 2씩, 5씩, 10씩
-export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof'
+export type LeaveStyle = 'eat' | 'hatch' | 'drive' | 'poof' | 'faint'
 
 /** add: a+b, sub: a−b, ten: a + ? = b(10), split: a = b + ?, three: a+b+c, skip: c씩 뛰어 세기
  *  n(x)는 "3개"(화면용) 또는 "세 개"(음성용)처럼 숫자+단위를 만들어 줍니다. */
@@ -22,6 +22,8 @@ export interface Scenario {
   op: Op
   hero: string
   item: string
+  /** 크기 비교에서 오른쪽에 세울 다른 것 (백혈구와 세균) */
+  itemB?: string
   unit: string
   leaveItem?: string
   leaveStyle?: LeaveStyle
@@ -434,9 +436,114 @@ export const WORLDS: World[] = [
       st('c-truck', '🚛', '트럭'), st('c-train', '🚂', '기차'), st('c-rocket', '🚀', '로켓'),
     ],
   },
+  {
+    id: 'body',
+    name: '백혈구 대작전',
+    emoji: '🦠',
+    intro: '백혈구 친구들과 함께 세균과 바이러스를 물리치자!',
+    deco: ['🛡️', '🫧', '🩹', '🧼', '❤️'],
+    basics: [
+      { hero: '🛡️', item: ':wbc', name: '백혈구', unit: '마리' },
+      { hero: ':wbc', item: '🦠', name: '세균', unit: '마리' },
+      { hero: '🛡️', item: ':virus', name: '바이러스', unit: '마리' },
+      { hero: '🧒', item: '🧼', name: '비누', unit: '개' },
+      { hero: '🩺', item: '🩹', name: '반창고', unit: '개' },
+    ],
+    scenarios: [
+      {
+        op: 'sub', hero: '🦠', item: ':wbc', unit: '마리', leaveStyle: 'faint', leaveItem: ':wbc-down',
+        text: (a, b, n) => `백혈구 ${n(a)}가 세균과 싸웠어요. 그러다 ${n(b)}가 힘이 빠져 쓰러졌어요. 남은 백혈구는 몇 마리일까요?`,
+      },
+      {
+        op: 'sub', hero: ':wbc', item: '🦠', unit: '마리', leaveStyle: 'eat',
+        text: (a, b, n) => `세균 ${n(a)}가 몰려왔어요! 백혈구가 ${n(b)}를 꿀꺽 잡아먹었어요. 남은 세균은 몇 마리일까요?`,
+      },
+      {
+        op: 'sub', hero: '🧼', item: '🦠', unit: '마리', leaveStyle: 'poof', leaveItem: '🫧',
+        text: (a, b, n) => `손에 세균 ${n(a)}가 붙어 있어요. 비누로 씻었더니 ${n(b)}가 사라졌어요. 남은 세균은 몇 마리일까요?`,
+      },
+      {
+        op: 'sub', hero: '🛡️', item: ':wbc', unit: '마리', leaveStyle: 'drive',
+        text: (a, b, n) => `백혈구 ${n(a)}가 코를 지키고 있어요. ${n(b)}가 배를 지키러 떠났어요. 코에 남은 백혈구는 몇 마리일까요?`,
+      },
+      {
+        op: 'sub', hero: ':wbc', item: ':virus', unit: '마리', leaveStyle: 'poof', leaveItem: '💥',
+        text: (a, b, n) => `감기 바이러스 ${n(a)}가 쳐들어왔어요! 백혈구가 ${n(b)}를 물리쳤어요. 남은 바이러스는 몇 마리일까요?`,
+      },
+      {
+        op: 'add', hero: '🤧', item: ':virus', unit: '마리',
+        text: (a, b, n) => `바이러스 ${n(a)}가 콧속에 숨어 있어요. 재채기를 타고 ${n(b)}가 더 날아왔어요. 바이러스는 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'ten', hero: ':wbc', item: ':virus', unit: '마리',
+        text: (a, b, n) => `바이러스 ${n(b)}를 모두 물리쳐야 몸이 나아요. 지금까지 ${n(a)}를 물리쳤어요. 몇 마리를 더 물리쳐야 할까요?`,
+      },
+      {
+        op: 'split', hero: ':wbc', item: ':virus', unit: '마리',
+        text: (a, b, n) => `바이러스 ${n(a)}가 코와 목에 나눠 숨었어요. 코에서 ${n(b)}를 찾았어요. 목에는 몇 마리가 숨어 있을까요?`,
+      },
+      {
+        op: 'compare', hero: ':wbc', item: '🦠', itemB: ':virus', unit: '마리',
+        text: () => '세균과 바이러스가 쳐들어왔어요! 어느 쪽이 더 많을까요? 더 많은 쪽의 숫자를 눌러요.',
+      },
+      {
+        op: 'add', hero: '🦠', item: ':wbc', unit: '마리',
+        text: (a, b, n) => `백혈구 ${n(a)}가 세균과 싸우고 있어요. 친구 백혈구 ${n(b)}가 도와주러 왔어요. 백혈구는 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'add', hero: ':wbc', item: '🦠', unit: '마리',
+        text: (a, b, n) => `콧속에 세균 ${n(a)}가 들어왔어요. 입으로 ${n(b)}가 더 들어왔어요. 세균은 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'add', hero: ':wbc', item: '🦠', unit: '마리',
+        text: (a, b, n) => `백혈구 대장이 아침에 세균 ${n(a)}를 잡았어요. 저녁에 ${n(b)}를 더 잡았어요. 잡은 세균은 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'ten', hero: '🦠', item: ':wbc', unit: '마리',
+        text: (a, b, n) => `세균을 물리치려면 백혈구 ${n(b)}가 필요해요. 지금 ${n(a)}가 모였어요. 몇 마리가 더 와야 할까요?`,
+      },
+      {
+        op: 'ten', hero: ':wbc', item: '🦠', unit: '마리',
+        text: (a, b, n) => `백혈구가 세균 ${n(b)}를 잡으려고 해요. 지금까지 ${n(a)}를 잡았어요. 몇 마리를 더 잡아야 할까요?`,
+      },
+      {
+        op: 'split', hero: '🛡️', item: ':wbc', unit: '마리',
+        text: (a, b, n) => `백혈구 ${n(a)}가 두 편으로 나눠 몸을 지켜요. 이쪽 편에 ${n(b)}가 있어요. 상자 뒤에는 몇 마리가 있을까요?`,
+      },
+      {
+        op: 'split', hero: ':wbc', item: '🦠', unit: '마리',
+        text: (a, b, n) => `세균 ${n(a)}가 두 곳에 숨었어요. 이쪽에서 ${n(b)}를 찾았어요. 상자 속에는 몇 마리가 숨어 있을까요?`,
+      },
+      {
+        op: 'three', hero: '🛡️', item: ':wbc', unit: '마리',
+        text: (a, b, n, c) => `백혈구가 몸을 지켜요. 코에 ${n(a)}, 목에 ${n(b)}, 배에 ${n(c)}가 있어요. 백혈구는 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'three', hero: ':wbc', item: '🦠', unit: '마리',
+        text: (a, b, n, c) => `백혈구가 세균을 아침에 ${n(a)}, 점심에 ${n(b)}, 저녁에 ${n(c)}를 잡았어요. 잡은 세균은 모두 몇 마리일까요?`,
+      },
+      {
+        op: 'compare', hero: '🛡️', item: ':wbc', itemB: '🦠', unit: '마리',
+        text: () => '백혈구와 세균이 마주 섰어요! 어느 쪽이 더 많을까요? 더 많은 쪽의 숫자를 눌러요.',
+      },
+      {
+        op: 'fewer', hero: '🛡️', item: ':wbc', itemB: '🦠', unit: '마리',
+        text: () => '백혈구와 세균이 마주 섰어요! 어느 쪽이 더 적을까요? 더 적은 쪽의 숫자를 눌러요.',
+      },
+    ],
+    stickers: [
+      st('b-germ', '🦠', '세균'), st('b-shield', '🛡️', '방패'), st('b-soap', '🧼', '비누'),
+      st('b-bubble', '🫧', '비누 거품'), st('b-band', '🩹', '반창고'), st('b-doctor', '🧑‍⚕️', '의사 선생님'),
+      st('b-scope', '🔬', '현미경'), st('b-steth', '🩺', '청진기'), st('b-heart', '❤️', '심장'),
+      st('b-tooth', '🦷', '튼튼한 이'), st('b-muscle', '💪', '튼튼한 팔'), st('b-medal', '🏅', '용감한 메달'),
+    ],
+  },
 ]
 
 // 수 감각 문제 이야기를 각 세계에 붙입니다
 for (const w of WORLDS) w.scenarios.push(...basicScenarios(w.basics))
 
 export const ALL_STICKERS: Sticker[] = WORLDS.flatMap((w) => w.stickers)
+
+/** 단계 이름을 읽을 말: '3 + □ = 7'처럼 읽기 어려운 설명은 빼요 */
+export const levelSay = (label: string, sub: string) => (/[+□−]/.test(sub) ? label : `${label} ${sub}`)
