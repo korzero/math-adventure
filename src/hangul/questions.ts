@@ -88,6 +88,9 @@ export const HANGUL_KINDS: { kind: HangulKind; emoji: string; title: string; des
   { kind: 'enbook', emoji: '📚', title: '영어 그림책', desc: '영어로 읽고 답해요', say: '영어 그림책! 짧은 영어 이야기를 함께 읽어요.', english: true },
 ]
 
+/** 'ABC 영어 놀이' 메뉴에 나오는 놀이인지 */
+export const isEnglishKind = (kind: string) => HANGUL_KINDS.some((k) => k.kind === kind && (k.abc || k.english))
+
 const BASIC_VOWELS = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅡ', 'ㅣ']
 
 export const eunNeunW = (w: string) => (hasBatchim(w) ? '은' : '는')

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import confetti from 'canvas-confetti'
 import { TopBar } from './TopBar'
 import { ieyo } from '../game/korean'
@@ -211,7 +211,7 @@ function QuestionView({ q, isLast, voicePraise, onSolved }: { q: ChoiceQuestion;
           </div>
         )}
         {s.parts && (
-          <div className="h-parts">
+          <div className={`h-parts${q.kind === 'dinoblank' ? ' dino-parts' : ''}`} style={{ '--n': s.parts.length } as CSSProperties}>
             {s.parts.map((p, i) =>
               p === '?' ? (
                 <span key={i} className={`h-box${solved ? ' solved' : ''}`}>

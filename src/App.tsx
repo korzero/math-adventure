@@ -46,7 +46,7 @@ import { HangulMenu } from './hangul/HangulMenu'
 import type { ChoiceQuestion } from './game/choice'
 import { challengeRound } from './game/challenge'
 import { digitItems } from './game/trace'
-import { HANGUL_KINDS, makeHangulRound, type HangulKind } from './hangul/questions'
+import { HANGUL_KINDS, isEnglishKind, makeHangulRound, type HangulKind } from './hangul/questions'
 import { abcTraceItems, hangulTraceItems } from './hangul/write'
 import { arrangeRound } from './hangul/extra'
 import { makeDictationRound, storyRound } from './hangul/more'
@@ -180,11 +180,11 @@ type Screen =
   | { name: 'shop' }
   | { name: 'rest' }
   | { name: 'little' }
-  | { name: 'hangul' }
+  | { name: 'hangul'; english?: boolean }
   | { name: 'hangul-game'; kind: HangulKind; round: number }
   | { name: 'little-play'; kind: LittleKind; round: number }
   | { name: 'little-done'; kind: LittleKind; trophy: boolean }
-  | { name: 'review-choice'; area: MissedArea; round: number }
+  | { name: 'review-choice'; area: MissedArea; english?: boolean; round: number }
   | { name: 'challenge'; round: number }
   | { name: 'house'; sub?: HouseSub }
 
@@ -360,6 +360,9 @@ export default function App() {
   }
 
   /** 보기를 골라 푸는 놀이 한 판 끝: 맞힌 만큼 별, patch로 놀이별 기록 */
+  /** 틀린 문제. 한글 놀이는 한글과 영어를 나눠요 */
+  const missedIn = (area: MissedArea, english = false) => progress.missed.filter((m) => m.area === area && (area !== 'hangul' || isEnglishKind(m.q.kind) === english))
+
   const finishChoice = (results: boolean[], patch: (p: Progress) => Progress, again: Screen, back: Screen, bonus = 0) =>
     finishRound({ world: pick(WORLDS), attempts: [], extraStars: results.filter(Boolean).length + bonus, results, patch, again, back })
 
@@ -551,13 +554,16 @@ export default function App() {
       case 'hangul':
         return (
           <HangulMenu
+            key={screen.english ? 'en' : 'ko'}
+            english={screen.english}
             stars={progress.stars}
             newWord={!todayWord(progress.words, progress.wordDate).got}
-            onBack={() => setScreen({ name: 'home' })}
+            onBack={() => setScreen(screen.english ? { name: 'hangul' } : { name: 'home' })}
+            onEnglish={() => setScreen({ name: 'hangul', english: true })}
             onPick={(kind) => go({ name: 'hangul-game', kind, round: Date.now() })}
             onWord={() => setScreen({ name: 'word' })}
-            reviewCount={progress.missed.filter((m) => m.area === 'hangul').length}
-            onReview={() => go({ name: 'review-choice', area: 'hangul', round: Date.now() })}
+            reviewCount={missedIn('hangul', screen.english).length}
+            onReview={() => go({ name: 'review-choice', area: 'hangul', english: screen.english, round: Date.now() })}
           />
         )
       case 'word':
@@ -574,8 +580,8 @@ export default function App() {
         return hangulGame(screen)
       case 'review-choice': {
         const area = screen.area
-        const back: Screen = area === 'think' ? { name: 'playground' } : { name: 'hangul' }
-        const mine = progress.missed.filter((m) => m.area === area)
+        const back: Screen = area === 'think' ? { name: 'playground' } : { name: 'hangul', english: screen.english }
+        const mine = missedIn(area, screen.english)
         if (!mine.length)
           return <Notice emoji="🎉" title="다시 할 문제가 없어요" text="틀렸던 문제를 모두 맞혔어요!" say="틀렸던 문제를 모두 맞혔어요! 최고예요!" onBack={() => setScreen(back)} />
         return (
@@ -668,9 +674,10 @@ export default function App() {
 
   const hangulGame = (screen: Extract<Screen, { name: 'hangul-game' }>): ReactNode => {
     const { kind, round } = screen
-    const onBack = () => setScreen({ name: 'hangul' })
+    const menu: Screen = { name: 'hangul', english: isEnglishKind(kind) }
+    const onBack = () => setScreen(menu)
     const finishHangul = (results: boolean[], more: (p: Progress) => Progress = (p) => p) =>
-      finishChoice(results, (p) => more({ ...p, hangul: addKindStat(p.hangul, kind, results) }), screen, { name: 'hangul' })
+      finishChoice(results, (p) => more({ ...p, hangul: addKindStat(p.hangul, kind, results) }), screen, menu)
     /** 틀린 문제를 모아 두는 놀이 */
     const finishQuiz = (results: boolean[], qs: ChoiceQuestion[]) => {
       const wrong = wrongOnes(results, qs)
