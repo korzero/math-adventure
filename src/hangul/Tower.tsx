@@ -12,6 +12,7 @@ import { HITS, TOP, TOWERS, cardAt, enemyAt, hiddenAt, stageOf, targetOf, towerC
 
 /**
  * 한글 탑·영어 탑: 같은 글자를 세 번 찾으면 세균이나 바이러스를 물리치고 한 층 올라가요. 5층마다 카드를 받아요.
+ * 글자는 처음 한 번만 보여 주고, 그다음과 올랐던 층에서는 소리만 듣고 찾아요. 틀리면 글자를 보여 줘요.
  * 하트 세 개를 다 쓰면 이번 오르기가 끝나지만, 올라간 층은 그대로 남아요.
  */
 
@@ -69,6 +70,7 @@ function TowerGate({ tower, best, onBack, onStart }: { tower: TowerSpec; best: n
         >
           {best >= TOP ? '🏰 처음부터 다시' : `🏰 ${next}층 오르기`}
         </button>
+        {best > 0 && <p className="tw-note">👂 올랐던 층은 소리만 듣고 찾아요</p>}
         {best >= 10 && (
           <div className="tw-stages">
             {tower.stages.map((s, i) => {
@@ -143,7 +145,7 @@ function BigCard({ card }: { card: TowerCard }) {
 function Climb({ tower, start, best, onBack, onFloor, onFinish }: { tower: TowerSpec; start: number } & Omit<Props, 'lang'>) {
   const [floor, setFloor] = useState(start)
   const [hit, setHit] = useState(0)
-  const [choices, setChoices] = useState(() => towerChoices(tower, start))
+  const [choices, setChoices] = useState(() => towerChoices(tower, start, hiddenAt(start, 0, best)))
   const [hearts, setHearts] = useState(HEARTS)
   const [wrong, setWrong] = useState<string[]>([])
   const [right, setRight] = useState(false)
@@ -156,7 +158,7 @@ function Climb({ tower, start, best, onBack, onFloor, onFinish }: { tower: Tower
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms))
   const target = targetOf(tower, floor)
   const stage = stageOf(tower, floor)
-  const hidden = hiddenAt(tower, floor, hit)
+  const hidden = hiddenAt(floor, hit, firstBest) && wrong.length === 0
 
   const english = tower.lang === 'en'
   const enemy = enemyAt(floor)
@@ -181,7 +183,7 @@ function Climb({ tower, start, best, onBack, onFloor, onFinish }: { tower: Tower
   const goUp = () => {
     setCard(null)
     setFloor(floor + 1)
-    setChoices(towerChoices(tower, floor + 1))
+    setChoices(towerChoices(tower, floor + 1, hiddenAt(floor + 1, 0, firstBest)))
     setHit(0)
     setWrong([])
     setMiss(false)
@@ -213,9 +215,12 @@ function Climb({ tower, start, best, onBack, onFloor, onFinish }: { tower: Tower
       if (english) speakEn(target)
       else speak(`${target}!`)
       later(() => {
-        setChoices(towerChoices(tower, floor))
+        setChoices(towerChoices(tower, floor, true))
         setWrong([])
         setRight(false)
+        // 이제 글자가 안 보이니 다시 들려줘요
+        if (n === 1) find('')
+        else ask()
       }, 900)
       return
     }

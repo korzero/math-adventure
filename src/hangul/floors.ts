@@ -18,8 +18,6 @@ interface Stage {
   near?: 'far' | 'jung' | 'cho' | 'jong' | 'mix'
   /** 영어: 다른 보기를 고를 글자·낱말 (앞에 있을수록 정답과 닮은 것을 골라요) */
   pool?: string[]
-  /** 이 횟수 뒤로는 글자를 숨기고 소리만 들려줘요 */
-  hideAfter?: number
 }
 
 /** 열 층씩 한 묶음: 조금씩 어려워져요 */
@@ -28,7 +26,7 @@ const KO_STAGES: Stage[] = [
   { title: '오솔길', targets: [...'차카타파고노도로모보'], choices: [3, 3], near: 'far' },
   { title: '숲속 나라', targets: [...'거너더러머구누두루무'], choices: [3, 4], near: 'jung' },
   { title: '구름 다리', targets: [...'기니디리미비시이지치'], choices: [4, 4], near: 'cho' },
-  { title: '메아리 동굴', targets: [...'소조호코토포수주후부'], choices: [4, 4], near: 'mix', hideAfter: 1 },
+  { title: '메아리 동굴', targets: [...'소조호코토포수주후부'], choices: [4, 4], near: 'mix' },
   { title: '받침 마을', targets: [...'강산달곰밥옷문별눈공'], choices: [4, 4], near: 'jong' },
   { title: '쌍둥이 성', targets: [...'까따빠싸짜꼬또뽀쏘쭈'], choices: [4, 5], near: 'mix' },
   { title: '별빛 계단', targets: [...'와워위의개배새해과귀'], choices: [5, 5], near: 'mix' },
@@ -50,10 +48,10 @@ const EN_STAGES: Stage[] = [
   { title: '알파벳 다리', targets: [...'UVWXYZabcd'], choices: [3, 4] },
   { title: '작은 글자 숲', targets: abc.slice(4, 14), choices: [4, 4], pool: abc },
   { title: '작은 글자 강', targets: [...'opqrstuvwx'], choices: [4, 4], pool: abc },
-  { title: '메아리 동굴', targets: [...'BDPECGTMNS'], choices: [4, 4], pool: ABC, hideAfter: 1 },
+  { title: '메아리 동굴', targets: [...'BDPECGTMNS'], choices: [4, 4], pool: ABC },
   { title: '짧은 낱말 마을', targets: EASY_EN.slice(0, 10), choices: [4, 4], pool: EASY_EN },
   { title: '색깔과 숫자 성', targets: MID_EN.slice(0, 10), choices: [4, 5], pool: MID_EN },
-  { title: '낱말 메아리', targets: LONG_EN.slice(0, 10), choices: [4, 4], pool: LONG_EN, hideAfter: 1 },
+  { title: '낱말 메아리', targets: LONG_EN.slice(0, 10), choices: [4, 4], pool: LONG_EN },
   { title: '영웅 우주', targets: HERO_EN.slice(0, 10), choices: [4, 4], pool: HERO_EN },
 ]
 
@@ -66,8 +64,25 @@ const likeness = (a: string, b: string) => {
   return same * 2 + (a[0] === b[0] ? 2 : 0) - Math.abs(a.length - b.length)
 }
 
-function enChoices(stage: Stage, target: string, size: number, easy: boolean): string[] {
-  const pool = (stage.pool ?? (target < 'a' ? ABC : abc)).filter((x) => x !== target)
+/** 이름이 비슷하게 들리는 알파벳 */
+const SOUND_ALIKE = ['bdpvt', 'mn', 'czg', 'gj', 'fs']
+/** 헷갈리는 소리를 하나로 모은 글자: 가·카·까, 거·고 */
+const CHO_SOUND: Record<string, string> = { ㅋ: 'ㄱ', ㄲ: 'ㄱ', ㅌ: 'ㄷ', ㄸ: 'ㄷ', ㅍ: 'ㅂ', ㅃ: 'ㅂ', ㅊ: 'ㅈ', ㅉ: 'ㅈ', ㅆ: 'ㅅ' }
+const heard = (w: string) =>
+  [...w]
+    .map((c) => {
+      const d = decompose(c)!
+      return compose(CHO_SOUND[d.cho] ?? d.cho, d.jung === 'ㅓ' ? 'ㅗ' : d.jung, d.jong)
+    })
+    .join('')
+/** 소리만 듣고는 가려내기 어려운 둘인지 */
+export function soundsAlike(a: string, b: string): boolean {
+  if (/[a-z]/i.test(a)) return a.length === 1 && SOUND_ALIKE.some((g) => g.includes(a.toLowerCase()) && g.includes(b.toLowerCase()))
+  return heard(a) === heard(b)
+}
+
+function enChoices(stage: Stage, target: string, size: number, easy: boolean, listen: boolean): string[] {
+  const pool = (stage.pool ?? (target < 'a' ? ABC : abc)).filter((x) => x !== target && !(listen && soundsAlike(target, x)))
   const order = shuffle(pool)
   if (!easy) order.sort((x, y) => likeness(target, y) - likeness(target, x))
   // 닮은 것 여섯 개 안에서 골라 볼 때마다 달라지게
@@ -91,18 +106,21 @@ function twist(c: string, near: Stage['near']): string {
   return compose(pick(CHO), pick(JUNG))
 }
 
-function koChoices(stage: Stage, target: string, size: number): string[] {
+function koChoices(stage: Stage, target: string, size: number, listen: boolean): string[] {
   const near = stage.near ?? 'mix'
   const out = new Set([target])
+  const add = (c: string) => {
+    if (!listen || !soundsAlike(target, c)) out.add(c)
+  }
   const chars = [...target]
   for (let g = 0; out.size < size && g < 400; g++) {
     if (chars.length === 1) {
       // 처음 두 묶음은 배운 글자 가운데서 (모양이 많이 달라요)
-      out.add(near === 'far' ? pick(stage.targets) : twist(target, near))
+      add(near === 'far' ? pick(stage.targets) : twist(target, near))
       continue
     }
     const at = Math.floor(Math.random() * chars.length)
-    out.add(chars.map((c, i) => (i === at ? twist(c, 'mix') : c)).join(''))
+    add(chars.map((c, i) => (i === at ? twist(c, 'mix') : c)).join(''))
   }
   return shuffle([...out])
 }
@@ -177,14 +195,15 @@ export const TOWERS: Record<'ko' | 'en', TowerSpec> = {
 
 export const stageOf = (t: TowerSpec, floor: number) => t.stages[Math.floor((floor - 1) / 10)]
 export const targetOf = (t: TowerSpec, floor: number) => stageOf(t, floor).targets[(floor - 1) % 10]
-export const hiddenAt = (t: TowerSpec, floor: number, hit: number) => hit >= (stageOf(t, floor).hideAfter ?? Infinity)
+/** 글자를 가리고 소리만 들려줄 때: 처음 오르는 층은 한 번 보고 나서부터, 올랐던 층은 처음부터 (모양만 맞추지 않게) */
+export const hiddenAt = (floor: number, hit: number, best: number) => floor <= best || hit > 0
 export const cardAt = (t: TowerSpec, floor: number) => t.cards.find((c) => c.floor === floor)
 
-/** 이 층의 보기: 정답 하나와 닮은 것들. 부를 때마다 자리와 보기가 바뀌어요 */
-export function towerChoices(t: TowerSpec, floor: number): string[] {
+/** 이 층의 보기: 정답 하나와 닮은 것들. 부를 때마다 자리와 보기가 바뀌어요. 소리만 들을 때(listen)는 소리가 헷갈리는 것을 빼요 */
+export function towerChoices(t: TowerSpec, floor: number, listen = false): string[] {
   const stage = stageOf(t, floor)
   const size = stage.choices[(floor - 1) % 10 < 5 ? 0 : 1]
-  return t.lang === 'ko' ? koChoices(stage, targetOf(t, floor), size) : enChoices(stage, targetOf(t, floor), size, floor <= 20)
+  return t.lang === 'ko' ? koChoices(stage, targetOf(t, floor), size, listen) : enChoices(stage, targetOf(t, floor), size, floor <= 20, listen)
 }
 
 /** 층을 지키는 세균·바이러스. 카드가 나오는 층은 왕관을 쓴 대장이에요 */
